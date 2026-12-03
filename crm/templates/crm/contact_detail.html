@@ -1,0 +1,128 @@
+{% extends "crm/base.html" %}
+{% block title %}{{ contact.full_name }}{% endblock %}
+{% block page_title %}Contact Detail{% endblock %}
+
+{% block content %}
+<div class="detail-header">
+  <div style="display:flex;align-items:flex-start;gap:16px;">
+    <div class="detail-avatar">{{ contact.initials }}</div>
+    <div class="detail-info">
+      <h1>{{ contact.full_name }}</h1>
+      <div class="subtitle">
+        {{ contact.job_title or '' }}
+        {% if contact.company %} · <a href="{{ url_for('company_detail', company_id=contact.company.id) }}" style="color:var(--primary);">{{ contact.company.name }}</a>{% endif %}
+      </div>
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+        <span class="badge badge-{{ contact.status }}">{{ contact.status.title() }}</span>
+        {% for tag in contact.tags %}
+        <span class="tag-chip" style="background:{{ tag.color }}20;color:{{ tag.color }};">{{ tag.name }}</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <a href="{{ url_for('new_activity') }}?contact_id={{ contact.id }}" class="btn btn-outline">+ Activity</a>
+    <a href="{{ url_for('new_deal') }}?contact_id={{ contact.id }}" class="btn btn-outline">+ Deal</a>
+    <a href="{{ url_for('edit_contact', contact_id=contact.id) }}" class="btn btn-primary">Edit</a>
+  </div>
+</div>
+
+<div class="detail-grid">
+  <!-- Left: Info + Activities -->
+  <div>
+    <!-- Contact Info -->
+    <div class="card mb-4">
+      <div class="card-header"><span class="card-title">📋 Contact Information</span></div>
+      <div class="card-body" style="padding:0;">
+        {% set info_rows = [
+          ('📧 Email',  contact.email or '—'),
+          ('📞 Phone',  contact.phone or '—'),
+          ('💼 Title',  contact.job_title or '—'),
+          ('🌐 Source', contact.source.replace('_',' ').title() if contact.source else '—'),
+          ('👤 Owner',  contact.owner.name if contact.owner else '—'),
+          ('📅 Created', contact.created_at.strftime('%B %d, %Y')),
+        ] %}
+        {% for label, value in info_rows %}
+        <div style="display:flex;justify-content:space-between;padding:10px 20px;border-bottom:1px solid #f1f5f9;">
+          <span style="color:var(--text-muted);font-size:13px;">{{ label }}</span>
+          <span style="font-size:13px;font-weight:500;">{{ value }}</span>
+        </div>
+        {% endfor %}
+        {% if contact.notes %}
+        <div style="padding:12px 20px;">
+          <span style="color:var(--text-muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;">Notes</span>
+          <p style="margin-top:6px;font-size:13px;color:var(--text);">{{ contact.notes }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Activities Timeline -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🕐 Activity Timeline</span>
+        <a href="{{ url_for('new_activity') }}?contact_id={{ contact.id }}" class="btn btn-outline btn-sm">+ Log Activity</a>
+      </div>
+      <div class="card-body" style="padding:0;">
+        {% if activities %}
+        {% for act in activities %}
+        <div style="display:flex;gap:12px;padding:14px 20px;border-bottom:1px solid #f1f5f9;">
+          <div style="font-size:20px;padding-top:2px;">{{ act.icon }}</div>
+          <div style="flex:1;">
+            <div style="font-weight:500;font-size:13px;">{{ act.subject }}</div>
+            {% if act.body %}<div style="font-size:12px;color:var(--text-muted);margin-top:3px;">{{ act.body }}</div>{% endif %}
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">
+              {{ act.type.title() }} · {{ act.created_at.strftime('%b %d, %Y %H:%M') }}
+              {% if act.completed %}<span style="color:var(--success);margin-left:8px;">✓ Done</span>{% endif %}
+            </div>
+          </div>
+          <div style="display:flex;gap:4px;">
+            {% if not act.completed and act.type == 'task' %}
+            <form action="{{ url_for('complete_activity', act_id=act.id) }}" method="post">
+              <button class="btn btn-sm btn-success btn-icon" title="Mark done">✓</button>
+            </form>
+            {% endif %}
+            <form action="{{ url_for('delete_activity', act_id=act.id) }}" method="post"
+                  onsubmit="return confirm('Delete this activity?')">
+              <button class="btn btn-sm btn-outline btn-icon">🗑</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div style="padding:30px;text-align:center;color:var(--text-muted);">
+          No activities yet.
+          <a href="{{ url_for('new_activity') }}?contact_id={{ contact.id }}" style="color:var(--primary);">Log the first one →</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Deals -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">💰 Deals ({{ deals|length }})</span>
+        <a href="{{ url_for('new_deal') }}" class="btn btn-outline btn-sm">+ New</a>
+      </div>
+      <div class="card-body" style="padding:0;">
+        {% if deals %}
+        {% for deal in deals %}
+        <a href="{{ url_for('deal_detail', deal_id=deal.id) }}"
+           style="display:block;padding:14px 16px;border-bottom:1px solid #f1f5f9;text-decoration:none;color:var(--text);">
+          <div style="font-weight:600;font-size:13px;">{{ deal.title }}</div>
+          <div style="display:flex;justify-content:space-between;margin-top:6px;">
+            <span class="badge" style="background:{{ deal.stage_color }}20;color:{{ deal.stage_color }};">{{ deal.stage }}</span>
+            <span style="font-weight:700;font-size:13px;color:var(--success);">{{ deal.formatted_value }}</span>
+          </div>
+        </a>
+        {% endfor %}
+        {% else %}
+        <div style="padding:20px;text-align:center;color:var(--text-muted);font-size:13px;">No deals yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

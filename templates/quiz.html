@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }} · Quiz {{ quiz_index }} of {{ total_quizzes }} | LearnHub{% endblock %}
+
+{% block content %}
+<div class="lesson-top-nav">
+  <a class="nav-back" href="{{ url_for('course_detail', course_id=quiz.course_id) }}">
+    ← Back to {{ course.title }}
+  </a>
+  <span class="lesson-counter">Quiz {{ quiz_index }} of {{ total_quizzes }}</span>
+</div>
+
+<div class="form-wrap wide">
+  <div class="quiz-hero-card">
+    <div class="hero-top-badges">
+      <span class="tag cat-tag">{{ course.category }}</span>
+      <span class="tag level-tag">{{ course.level }}</span>
+      <span class="tag tag-quiz">Quiz {{ quiz_index }} of {{ total_quizzes }}</span>
+    </div>
+    <h1>{{ quiz.title }}</h1>
+    <p class="muted">Course: <strong>{{ course.title }}</strong> · Test your code comprehension</p>
+
+    {% if latest_attempt %}
+    <div class="previous-attempt-banner {% if latest_attempt.score == 1 %}passed{% else %}retry{% endif %}">
+      <span>
+        {% if latest_attempt.score == 1 %}
+        ✓ You previously passed this quiz with a score of <strong>1 / 1</strong>! You can retake it to practice.
+        {% else %}
+        ℹ️ Your previous score was <strong>0 / 1</strong>. Review the code carefully and try again!
+        {% endif %}
+      </span>
+    </div>
+    {% endif %}
+  </div>
+
+  <form method="post" class="panel form quiz-form" id="quiz-submission-form">
+    <div class="quiz-question-box">
+      <div class="quiz-q-header">
+        <span class="quiz-q-num">Question {{ quiz_index }}</span>
+        <span class="q-type-badge">Single Choice · 1 Point</span>
+      </div>
+      <!-- Question text with code block parsing support -->
+      <div class="quiz-question-body markdown-content" id="quiz-question-body">{{ quiz.question }}</div>
+    </div>
+
+    <div class="quiz-options-group">
+      <p class="options-label">Select the best answer:</p>
+      {% for letter, option in [('A', quiz.option_a), ('B', quiz.option_b), ('C', quiz.option_c), ('D', quiz.option_d)] %}
+        <label class="choice-card" for="opt-{{ letter }}">
+          <input type="radio" id="opt-{{ letter }}" name="answer" value="{{ letter }}" required>
+          <span class="choice-letter">{{ letter }}</span>
+          <span class="choice-text">{{ option }}</span>
+        </label>
+      {% endfor %}
+    </div>
+
+    <div class="quiz-form-footer">
+      <button class="button quiz-submit-btn" type="submit" id="btn-submit-quiz">
+        Submit Answer & Check Code Explanation →
+      </button>
+      <a class="button secondary" href="{{ url_for('course_detail', course_id=quiz.course_id) }}">Cancel</a>
+    </div>
+  </form>
+
+  <!-- Quiz navigation helpers -->
+  <div class="quiz-bottom-nav">
+    {% if prev_quiz %}
+    <a class="nav-link-subtle" href="{{ url_for('take_quiz', quiz_id=prev_quiz.id) }}">
+      ← Previous: {{ prev_quiz.title }}
+    </a>
+    {% else %}
+    <span></span>
+    {% endif %}
+
+    {% if next_quiz %}
+    <a class="nav-link-subtle" href="{{ url_for('take_quiz', quiz_id=next_quiz.id) }}">
+      Next Quiz: {{ next_quiz.title }} →
+    </a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

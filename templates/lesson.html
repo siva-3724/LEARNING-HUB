@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}{{ lesson.title }} · {{ course.title }} | LearnHub{% endblock %}
+
+{% block content %}
+<div class="lesson-top-nav">
+  <a class="nav-back" href="{{ url_for('course_detail', course_id=course.id) }}">
+    ← Back to {{ course.title }}
+  </a>
+  <span class="lesson-counter">Lesson {{ lesson_index }} of {{ total_lessons }}</span>
+</div>
+
+<div class="lesson-page">
+  <div class="lesson-header">
+    <div class="lesson-header-badges">
+      <span class="tag cat-tag">{{ course.category }}</span>
+      <span class="tag level-tag">{{ course.level }}</span>
+      {% if completed %}
+      <span class="success-badge">✓ Completed</span>
+      {% endif %}
+    </div>
+    <h1>{{ lesson.title }}</h1>
+    <p class="muted">Course: <strong>{{ course.title }}</strong> · Taught by {{ course.instructor.name }}</p>
+
+    {% if current_user.is_authenticated and (current_user.role == 'admin' or course.instructor_id == current_user.id) %}
+    <div class="instructor-actions">
+      <a class="button secondary small" href="{{ url_for('edit_lesson', lesson_id=lesson.id) }}">✏️ Edit Lesson Content</a>
+      <form method="post" action="{{ url_for('delete_lesson', lesson_id=lesson.id) }}"
+            onsubmit="return confirm('Delete this lesson?')" class="inline">
+        <button class="button danger small" type="submit">🗑 Delete</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if lesson.video_url %}
+  <div class="video-card">
+    <div class="video-info">
+      <h3>📹 Video Tutorial Available</h3>
+      <p>Watch the instructor walkthrough for this lesson.</p>
+    </div>
+    <a class="button" target="_blank" rel="noopener noreferrer" href="{{ lesson.video_url }}">
+      Watch Lesson Video ↗
+    </a>
+  </div>
+  {% endif %}
+
+  <!-- Markdown / Code Rendered Lesson Content -->
+  <article class="panel lesson-article-body" id="lesson-content">
+{{ lesson.content }}
+  </article>
+
+  <!-- Interactive Code Runner / Playground inside Lesson -->
+  <div class="panel lesson-runner-widget">
+    <div class="widget-header">
+      <div>
+        <h3>⚡ Interactive Code Runner</h3>
+        <p class="muted">Test and experiment with code directly in your browser.</p>
+      </div>
+      <div class="widget-controls">
+        <button class="button small secondary" id="btn-load-example">Load Lesson Example</button>
+        <button class="button small" id="btn-run-code">▶ Run Code</button>
+      </div>
+    </div>
+    <div class="code-editor-area">
+      <textarea id="live-code-input" rows="8" spellcheck="false" placeholder="# Write or paste Python code here and click Run Code
+def greet(name):
+    return f'Hello, {name}!'
+
+print(greet('Developer'))
+"></textarea>
+    </div>
+    <div class="output-console-area">
+      <div class="console-label">
+        <span>Terminal Console Output:</span>
+        <button class="link-button small" id="btn-clear-console">Clear</button>
+      </div>
+      <pre id="code-output" class="console-screen">Click "▶ Run Code" above to execute.</pre>
+    </div>
+  </div>
+
+  <!-- Lesson Completion & Navigation -->
+  <div class="lesson-footer-controls">
+    <div class="nav-prev">
+      {% if prev_lesson %}
+      <a class="button secondary" href="{{ url_for('view_lesson', lesson_id=prev_lesson.id) }}">
+        ← Previous: {{ prev_lesson.title|truncate(30) }}
+      </a>
+      {% endif %}
+    </div>
+
+    <div class="completion-center">
+      {% if current_user.role == 'student' %}
+        {% if completed %}
+        <span class="success-text bold">✓ You have completed this lesson!</span>
+        {% else %}
+        <form method="post" action="{{ url_for('complete_lesson', lesson_id=lesson.id) }}">
+          {% if next_lesson %}
+          <input type="hidden" name="next_url" value="{{ url_for('view_lesson', lesson_id=next_lesson.id) }}">
+          {% else %}
+          <input type="hidden" name="next_url" value="{{ url_for('course_detail', course_id=course.id) }}">
+          {% endif %}
+          <button class="button completion-btn" type="submit">
+            Mark Lesson as Completed & Continue ✓
+          </button>
+        </form>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <div class="nav-next">
+      {% if next_lesson %}
+      <a class="button" href="{{ url_for('view_lesson', lesson_id=next_lesson.id) }}">
+        Next: {{ next_lesson.title|truncate(30) }} →
+      </a>
+      {% else %}
+      <a class="button secondary" href="{{ url_for('course_detail', course_id=course.id) }}">
+        Course Overview →
+      </a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

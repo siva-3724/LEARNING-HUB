@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Checkout · {{ course.title }} | LearnHub{% endblock %}
+
+{% block content %}
+<p class="breadcrumbs">
+  <a href="{{ url_for('course_detail', course_id=course.id) }}">← Back to Course</a> /
+  <span>Checkout</span>
+</p>
+
+<div class="checkout-layout">
+  <div class="panel checkout-form-panel">
+    <p class="eyebrow">SECURE COURSE CHECKOUT</p>
+    <h1>Complete Your Enrollment</h1>
+    <p class="muted">Unlock full lifetime access to all lessons, runnable code examples, quizzes, and certificate.</p>
+
+    <form method="post" class="form checkout-form" id="checkout-form">
+      <div class="payment-method-group">
+        <span class="pricing-section-label">Choose Payment Method</span>
+        <div class="three-col">
+          <label class="pricing-option-card">
+            <input type="radio" name="payment_method" value="Card" checked onchange="togglePaymentFields()" />
+            <div>
+              <strong>💳 Card</strong>
+              <small>Credit / Debit</small>
+            </div>
+          </label>
+          <label class="pricing-option-card">
+            <input type="radio" name="payment_method" value="UPI" onchange="togglePaymentFields()" />
+            <div>
+              <strong>📱 UPI</strong>
+              <small>Instant UPI ID</small>
+            </div>
+          </label>
+          <label class="pricing-option-card">
+            <input type="radio" name="payment_method" value="NetBanking" onchange="togglePaymentFields()" />
+            <div>
+              <strong>🏦 NetBanking</strong>
+              <small>Direct Bank</small>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div id="card-fields" class="payment-fields">
+        <label>Cardholder Name
+          <input name="cardholder_name" id="cardholder_name" placeholder="e.g. Siva Prasath" />
+        </label>
+        <label>Card Number
+          <input name="card_number" id="card_number" maxlength="19" placeholder="4242 4242 4242 4242" />
+        </label>
+        <div class="two-col">
+          <label>Expiry (MM/YY)
+            <input name="card_expiry" id="card_expiry" maxlength="5" placeholder="12/28" />
+          </label>
+          <label>CVV
+            <input name="card_cvv" id="card_cvv" maxlength="4" type="password" placeholder="123" />
+          </label>
+        </div>
+      </div>
+
+      <div id="upi-fields" class="payment-fields" style="display: none;">
+        <label>UPI ID
+          <input name="upi_id" id="upi_id" placeholder="yourname@upi" />
+        </label>
+      </div>
+
+      <div id="netbanking-fields" class="payment-fields" style="display: none;">
+        <label>Select Bank
+          <select name="bank_name">
+            <option value="SBI">State Bank of India</option>
+            <option value="HDFC">HDFC Bank</option>
+            <option value="ICICI">ICICI Bank</option>
+            <option value="Axis">Axis Bank</option>
+          </select>
+        </label>
+      </div>
+
+      <button class="button hero-enroll-btn paid-cta-btn full" type="submit">
+        🔒 Pay {{ course.formatted_price }} & Enroll Now
+      </button>
+    </form>
+  </div>
+
+  <aside class="panel checkout-summary-panel">
+    <p class="eyebrow">ORDER SUMMARY</p>
+    <span class="tag tag-paid">Paid Course</span>
+    <h2>{{ course.title }}</h2>
+    <p class="muted">Instructor: <strong>{{ course.instructor.name }}</strong></p>
+    <ul class="summary-perks">
+      <li>✓ {{ course.lessons|length }} Interactive Coding Lessons</li>
+      <li>✓ {{ course.quizzes|length }} Auto-Graded Knowledge Quizzes</li>
+      <li>✓ In-Browser Python & JS Code Playground</li>
+      <li>✓ Verified Certificate of Completion</li>
+    </ul>
+    <div class="summary-total-row">
+      <span>Total Due</span>
+      <strong class="summary-price">{{ course.formatted_price }}</strong>
+    </div>
+  </aside>
+</div>
+
+<script>
+  function togglePaymentFields() {
+    const method = document.querySelector('input[name="payment_method"]:checked')?.value || 'Card';
+    document.getElementById('card-fields').style.display = method === 'Card' ? 'grid' : 'none';
+    document.getElementById('upi-fields').style.display = method === 'UPI' ? 'grid' : 'none';
+    document.getElementById('netbanking-fields').style.display = method === 'NetBanking' ? 'grid' : 'none';
+  }
+  document.addEventListener('DOMContentLoaded', togglePaymentFields);
+</script>
+{% endblock %}

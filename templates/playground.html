@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Interactive Code Playground | LearnHub{% endblock %}
+
+{% block content %}
+<div class="playground-wrap">
+  <div class="playground-top">
+    <div>
+      <p class="eyebrow">INTERACTIVE CODE STUDIO</p>
+      <h1>Code Playground</h1>
+      <p class="lead">Write, execute, and experiment with Python and web algorithms live in your browser.</p>
+    </div>
+    <div class="playground-actions">
+      <select id="playground-lang" class="lang-select">
+        <option value="python" {% if default_lang == 'python' %}selected{% endif %}>Python 3</option>
+        <option value="javascript" {% if default_lang == 'javascript' %}selected{% endif %}>JavaScript (Browser)</option>
+      </select>
+      <select id="preset-selector" class="preset-select">
+        <option value="">-- Choose Example Code --</option>
+        <option value="py_basics">Python: Variables & Lists</option>
+        <option value="py_oop">Python: OOP Classes</option>
+        <option value="py_algo">Python: Two Sum Algorithm</option>
+        <option value="js_fetch">JavaScript: Async / Await</option>
+        <option value="js_dom">JavaScript: DOM & Events</option>
+      </select>
+      <button class="button" id="pg-run-btn">▶ Run Code</button>
+    </div>
+  </div>
+
+  <div class="playground-grid">
+    <div class="editor-pane panel">
+      <div class="pane-header">
+        <span class="pane-title" id="editor-title">editor.py</span>
+        <button class="button small secondary" id="btn-copy-code">Copy Code</button>
+      </div>
+      <textarea id="pg-code" class="code-editor" spellcheck="false" rows="20"># Welcome to the LearnHub Code Playground!
+# You can write and execute code right here.
+
+def fibonacci(n):
+    sequence = [0, 1]
+    while len(sequence) < n:
+        sequence.append(sequence[-1] + sequence[-2])
+    return sequence
+
+print("Fibonacci sequence (first 10 numbers):")
+print(fibonacci(10))
+
+# Example dictionary operations
+student = {
+    "name": "Siva Prasath",
+    "track": "Full-Stack Development",
+    "status": "Learning"
+}
+for key, val in student.items():
+    print(f"{key}: {val}")
+</textarea>
+    </div>
+
+    <div class="terminal-pane panel">
+      <div class="pane-header">
+        <span class="pane-title">Terminal Console Output</span>
+        <button class="button small secondary" id="pg-clear-btn">Clear Output</button>
+      </div>
+      <pre id="pg-output" class="terminal-screen">Ready. Click "▶ Run Code" above to execute.</pre>
+    </div>
+  </div>
+</div>
+{% endblock %}

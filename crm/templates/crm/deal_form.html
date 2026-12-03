@@ -1,0 +1,111 @@
+{% extends "crm/base.html" %}
+{% set is_edit = is_edit if is_edit is defined else false %}
+{% block title %}{{ 'Edit' if is_edit else 'New' }} Deal{% endblock %}
+{% block page_title %}{{ 'Edit' if is_edit else 'New' }} Deal{% endblock %}
+
+{% block content %}
+<div style="max-width:760px;margin:0 auto;">
+  <a href="{{ url_for('deals') }}" class="btn btn-outline btn-sm mb-4">← Back to Deals</a>
+  <div class="card">
+    <div class="card-header"><span class="card-title">{{ 'Edit' if is_edit else 'Create' }} Deal</span></div>
+    <div class="card-body">
+      <form method="post">
+        <div class="form-group">
+          <label>Deal Title *</label>
+          <input type="text" name="title" value="{{ deal.title if deal else '' }}" required placeholder="e.g. Annual License – Acme Corp"/>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Value</label>
+            <input type="number" name="value" value="{{ deal.value if deal else '0' }}" step="0.01" min="0" placeholder="50000"/>
+          </div>
+          <div class="form-group">
+            <label>Currency</label>
+            <select name="currency">
+              {% for cur in ['USD','EUR','GBP','INR','CAD','AUD','JPY'] %}
+              <option value="{{ cur }}" {% if deal and deal.currency == cur %}selected{% elif not deal and cur == 'USD' %}selected{% endif %}>{{ cur }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Pipeline Stage</label>
+            <select name="stage" id="stage-select" onchange="updateProb(this.value)">
+              {% for s in pipeline_stages %}
+              <option value="{{ s }}" {% if deal and deal.stage == s %}selected{% elif not deal and s == 'New' %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Probability (%)</label>
+            <input type="number" name="probability" id="prob-input" value="{{ deal.probability if deal else '20' }}" min="0" max="100"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Contact</label>
+            <select name="contact_id">
+              <option value="">— None —</option>
+              {% for c in contacts %}
+              <option value="{{ c.id }}" {% if deal and deal.contact_id == c.id %}selected{% endif %}>{{ c.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Company</label>
+            <select name="company_id">
+              <option value="">— None —</option>
+              {% for co in companies %}
+              <option value="{{ co.id }}" {% if deal and deal.company_id == co.id %}selected{% endif %}>{{ co.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Expected Close Date</label>
+            <input type="date" name="close_date" value="{{ deal.close_date.isoformat() if deal and deal.close_date else '' }}"/>
+          </div>
+          <div class="form-group">
+            <label>Owner</label>
+            <select name="owner_id">
+              {% for u in all_users %}
+              <option value="{{ u.id }}"
+                {% if deal and deal.owner_id == u.id %}selected
+                {% elif not deal and u.id == current_user.id %}selected{% endif %}>
+                {{ u.name }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea name="description" placeholder="Deal background, notes, next steps...">{{ deal.description if deal else '' }}</textarea>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;">
+          <a href="{{ url_for('deals') }}" class="btn btn-outline">Cancel</a>
+          {% if is_edit %}
+          <form action="{{ url_for('delete_deal', deal_id=deal.id) }}" method="post" style="display:inline;"
+                onsubmit="return confirm('Delete this deal?')">
+            <button type="submit" class="btn btn-danger">Delete</button>
+          </form>
+          {% endif %}
+          <button type="submit" class="btn btn-primary">{{ 'Save Changes' if is_edit else 'Create Deal' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const probMap = { 'New':20,'Qualified':40,'Proposal':60,'Negotiation':75,'Closed Won':100,'Closed Lost':0 };
+function updateProb(stage) {
+  const inp = document.getElementById('prob-input');
+  if (probMap[stage] !== undefined) inp.value = probMap[stage];
+}
+</script>
+{% endblock %}

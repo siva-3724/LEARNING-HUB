@@ -1,0 +1,76 @@
+{% extends "crm/base.html" %}
+{% block title %}Companies{% endblock %}
+{% block page_title %}Companies{% endblock %}
+
+{% block content %}
+<div class="card mb-6">
+  <div class="card-body" style="padding:14px 20px;">
+    <form method="get" style="display:flex;gap:12px;align-items:center;">
+      <div class="search-bar" style="flex:1;">
+        <input type="text" name="q" value="{{ q }}" placeholder="Search companies..."/>
+      </div>
+      <button type="submit" class="btn btn-primary">Search</button>
+      <a href="{{ url_for('companies') }}" class="btn btn-outline">Clear</a>
+      <a href="{{ url_for('new_company') }}" class="btn btn-primary">+ New Company</a>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">{{ companies.total }} Compan{% if companies.total == 1 %}y{% else %}ies{% endif %}</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Company</th><th>Industry</th><th>Contacts</th><th>Deals</th><th>Employees</th><th>Phone</th><th></th>
+      </tr></thead>
+      <tbody>
+        {% for co in companies.items %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:32px;height:32px;border-radius:8px;background:#ede9fe;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:var(--primary);">
+                {{ co.name[0].upper() }}
+              </div>
+              <div>
+                <a href="{{ url_for('company_detail', company_id=co.id) }}"
+                   style="font-weight:600;color:var(--text);text-decoration:none;">{{ co.name }}</a>
+                {% if co.website %}<div style="font-size:11px;color:var(--info);">{{ co.website }}</div>{% endif %}
+              </div>
+            </div>
+          </td>
+          <td class="text-muted text-sm">{{ co.industry or '—' }}</td>
+          <td><span style="font-weight:600;">{{ co.contacts.count() }}</span></td>
+          <td><span style="font-weight:600;">{{ co.deals.count() }}</span></td>
+          <td class="text-muted text-sm">{{ "{:,}".format(co.employee_count) if co.employee_count else '—' }}</td>
+          <td class="text-muted text-sm">{{ co.phone or '—' }}</td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <a href="{{ url_for('company_detail', company_id=co.id) }}" class="btn btn-outline btn-sm">View</a>
+              <a href="{{ url_for('edit_company', company_id=co.id) }}" class="btn btn-outline btn-sm">Edit</a>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted);">
+          No companies yet. <a href="{{ url_for('new_company') }}" style="color:var(--primary);">Add one →</a>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if companies.pages > 1 %}
+  <div class="card-body" style="padding-top:0;">
+    <div class="pagination">
+      {% if companies.has_prev %}<a class="page-btn" href="?page={{ companies.prev_num }}&q={{ q }}">‹ Prev</a>{% endif %}
+      {% for p in companies.iter_pages() %}
+        {% if p %}<a class="page-btn {% if p == companies.page %}active{% endif %}" href="?page={{ p }}&q={{ q }}">{{ p }}</a>
+        {% else %}<span class="page-btn">…</span>{% endif %}
+      {% endfor %}
+      {% if companies.has_next %}<a class="page-btn" href="?page={{ companies.next_num }}&q={{ q }}">Next ›</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

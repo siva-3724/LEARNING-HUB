@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Certificate of Completion - {{ course.title }} | LearnHub{% endblock %}
+
+{% block content %}
+<p class="breadcrumbs">
+  <a href="{{ url_for('course_detail', course_id=course.id) }}">← Back to Course</a>
+</p>
+
+<div class="certificate-wrap">
+  <div class="certificate-container" id="certificate-print-area">
+    <div class="cert-border">
+      <div class="cert-inner">
+        <div class="cert-header">
+          <span class="cert-logo">Learn<span>Hub</span></span>
+          <p class="cert-subtitle">CERTIFICATE OF COMPLETION</p>
+        </div>
+
+        <p class="cert-presented">This is to proudly certify that</p>
+        <h2 class="cert-recipient">{{ student.name }}</h2>
+        <p class="cert-desc">
+          has successfully completed all lessons, practical coding modules, and assessments for the course:
+        </p>
+
+        <h3 class="cert-course-title">{{ course.title }}</h3>
+        <p class="cert-meta">Category: {{ course.category }} · Skill Level: {{ course.level }}</p>
+
+        <div class="cert-footer">
+          <div class="cert-sig">
+            <span class="sig-line">Dr. Sarah Jenkins</span>
+            <small>Lead Instructor, LearnHub</small>
+          </div>
+          <div class="cert-badge">
+            <div class="seal">✓<br>VERIFIED</div>
+          </div>
+          <div class="cert-date">
+            <span class="sig-line">{{ issue_date }}</span>
+            <small>Date of Issue</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="certificate-actions">
+    <button class="button" onclick="window.print()">🖨 Print or Save as PDF</button>
+    <a class="button secondary" href="{{ url_for('dashboard') }}">Back to Dashboard</a>
+  </div>
+</div>
+{% endblock %}

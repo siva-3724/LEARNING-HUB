@@ -1,0 +1,44 @@
+{% extends "crm/base.html" %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<style>
+  body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+  .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  .login-card {
+    background: #fff; border-radius: 16px; padding: 40px;
+    width: 100%; max-width: 420px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.2);
+  }
+  .login-logo { font-size: 32px; font-weight: 800; color: var(--primary); text-align: center; margin-bottom: 8px; }
+  .login-sub  { text-align: center; color: var(--text-muted); margin-bottom: 32px; font-size: 14px; }
+</style>
+<div class="main-wrap" style="margin-left:0;">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-logo">🚀 SalesCRM</div>
+      <p class="login-sub">Sign in to your workspace</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }}" style="margin-bottom:16px;">{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+      <form method="post">
+        <div class="form-group">
+          <label for="email">Email address</label>
+          <input type="email" id="email" name="email" placeholder="you@company.com" required autofocus/>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" placeholder="••••••••" required/>
+        </div>
+        <button type="submit" class="btn btn-primary w-full" style="justify-content:center;padding:11px;">
+          Sign In →
+        </button>
+      </form>
+      <p style="text-align:center;margin-top:20px;font-size:12px;color:var(--text-muted);">
+        Demo: <strong>admin@crm.com</strong> / <strong>admin123</strong>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

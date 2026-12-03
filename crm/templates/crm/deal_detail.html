@@ -1,0 +1,142 @@
+{% extends "crm/base.html" %}
+{% block title %}{{ deal.title }}{% endblock %}
+{% block page_title %}Deal Detail{% endblock %}
+
+{% block content %}
+<div class="detail-header">
+  <div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px;">
+      <span class="badge" style="background:{{ deal.stage_color }}20;color:{{ deal.stage_color }};font-size:13px;padding:4px 14px;">
+        {{ deal.stage }}
+      </span>
+      <h1 style="font-size:22px;font-weight:700;">{{ deal.title }}</h1>
+    </div>
+    <div class="subtitle">
+      {% if deal.contact %}<a href="{{ url_for('contact_detail', contact_id=deal.contact.id) }}" style="color:var(--primary);">{{ deal.contact.full_name }}</a>{% endif %}
+      {% if deal.company %} · <a href="{{ url_for('company_detail', company_id=deal.company.id) }}" style="color:var(--primary);">{{ deal.company.name }}</a>{% endif %}
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:flex-start;">
+    <a href="{{ url_for('new_activity') }}?deal_id={{ deal.id }}" class="btn btn-outline">+ Activity</a>
+    <a href="{{ url_for('edit_deal', deal_id=deal.id) }}" class="btn btn-primary">Edit</a>
+  </div>
+</div>
+
+<!-- Pipeline progress -->
+<div class="card mb-4">
+  <div class="card-body" style="padding:16px 20px;">
+    <div style="display:flex;gap:0;position:relative;">
+      {% for s in pipeline_stages %}
+      {% set is_active = (s == deal.stage) %}
+      {% set is_past = (pipeline_stages.index(s) < pipeline_stages.index(deal.stage)) %}
+      <div style="flex:1;text-align:center;padding:8px 4px;position:relative;">
+        <div style="
+          width:28px;height:28px;border-radius:50%;margin:0 auto 6px;
+          background:{% if is_active %}{{ deal.stage_color }}{% elif is_past %}var(--success){% else %}var(--border){% endif %};
+          display:flex;align-items:center;justify-content:center;
+          font-size:12px;color:{% if is_active or is_past %}#fff{% else %}var(--text-muted){% endif %};
+          font-weight:700;position:relative;z-index:2;">
+          {% if is_past %}✓{% else %}{{ loop.index }}{% endif %}
+        </div>
+        <div style="font-size:10px;font-weight:{% if is_active %}700{% else %}400{% endif %};color:{% if is_active %}{{ deal.stage_color }}{% else %}var(--text-muted){% endif %};">
+          {{ s }}
+        </div>
+        {% if not loop.last %}
+        <div style="position:absolute;top:14px;left:50%;right:-50%;height:2px;
+          background:{% if is_past %}var(--success){% else %}var(--border){% endif %};z-index:1;"></div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="detail-grid">
+  <div>
+    <!-- Activity -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🕐 Activity Timeline</span>
+        <a href="{{ url_for('new_activity') }}?deal_id={{ deal.id }}" class="btn btn-outline btn-sm">+ Log Activity</a>
+      </div>
+      <div class="card-body" style="padding:0;">
+        {% if activities %}
+        {% for act in activities %}
+        <div style="display:flex;gap:12px;padding:14px 20px;border-bottom:1px solid #f1f5f9;">
+          <div style="font-size:20px;">{{ act.icon }}</div>
+          <div style="flex:1;">
+            <div style="font-weight:500;font-size:13px;">{{ act.subject }}</div>
+            {% if act.body %}<div style="font-size:12px;color:var(--text-muted);margin-top:3px;">{{ act.body }}</div>{% endif %}
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">
+              {{ act.type.title() }} · {{ act.created_at.strftime('%b %d, %Y %H:%M') }}
+              {% if act.completed %}<span style="color:var(--success);margin-left:8px;">✓ Done</span>{% endif %}
+            </div>
+          </div>
+          <div style="display:flex;gap:4px;">
+            {% if not act.completed and act.type == 'task' %}
+            <form action="{{ url_for('complete_activity', act_id=act.id) }}" method="post">
+              <button class="btn btn-sm btn-success btn-icon">✓</button>
+            </form>
+            {% endif %}
+            <form action="{{ url_for('delete_activity', act_id=act.id) }}" method="post" onsubmit="return confirm('Delete?')">
+              <button class="btn btn-sm btn-outline btn-icon">🗑</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div style="padding:30px;text-align:center;color:var(--text-muted);">No activities yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <!-- Deal Info -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">📋 Deal Info</span></div>
+      <div class="card-body" style="padding:0;">
+        {% set info = [
+          ('💰 Value',       deal.formatted_value),
+          ('📊 Probability', deal.probability|string + '%'),
+          ('📅 Close Date',  deal.close_date.strftime('%B %d, %Y') if deal.close_date else '—'),
+          ('👤 Owner',       deal.owner.name if deal.owner else '—'),
+          ('🗓 Created',     deal.created_at.strftime('%B %d, %Y')),
+        ] %}
+        {% for label, val in info %}
+        <div style="display:flex;justify-content:space-between;padding:10px 16px;border-bottom:1px solid #f1f5f9;">
+          <span style="color:var(--text-muted);font-size:12px;">{{ label }}</span>
+          <span style="font-size:13px;font-weight:{% if loop.first %}700{% else %}500{% endif %};color:{% if loop.first %}var(--success){% else %}var(--text){% endif %};">{{ val }}</span>
+        </div>
+        {% endfor %}
+        {% if deal.description %}
+        <div style="padding:12px 16px;">
+          <div style="color:var(--text-muted);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Description</div>
+          <p style="font-size:13px;">{{ deal.description }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Quick stage update -->
+    <div class="card mt-4">
+      <div class="card-header"><span class="card-title">⚡ Move Stage</span></div>
+      <div class="card-body">
+        <form action="{{ url_for('edit_deal', deal_id=deal.id) }}" method="post">
+          <input type="hidden" name="title" value="{{ deal.title }}"/>
+          <input type="hidden" name="value" value="{{ deal.value }}"/>
+          <input type="hidden" name="currency" value="{{ deal.currency }}"/>
+          <input type="hidden" name="probability" value="{{ deal.probability }}"/>
+          <input type="hidden" name="description" value="{{ deal.description or '' }}"/>
+          <select name="stage" class="w-full" style="margin-bottom:10px;">
+            {% for s in pipeline_stages %}
+            <option value="{{ s }}" {% if s == deal.stage %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-primary w-full" style="justify-content:center;">Update Stage</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

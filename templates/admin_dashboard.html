@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | LearnHub{% endblock %}
+{% block content %}
+<p class="eyebrow">PLATFORM ADMINISTRATION</p>
+<h1>Admin Dashboard</h1>
+<p class="lead">System metrics, user directory, and course approval status.</p>
+
+<div class="stats">
+  <div class="stat">
+    <span>Registered Users</span>
+    <strong>{{ users|length }}</strong>
+  </div>
+  <div class="stat">
+    <span>Total Courses</span>
+    <strong>{{ courses|length }}</strong>
+  </div>
+  <div class="stat">
+    <span>Total Enrollments</span>
+    <strong>{{ enrollment_count }}</strong>
+  </div>
+  <div class="stat">
+    <span>Total Revenue</span>
+    <strong>${{ '%.2f'|format(total_revenue) }}</strong>
+  </div>
+</div>
+
+<div class="section-heading">
+  <h2>Course Approvals & Catalog</h2>
+  <a class="button secondary small" href="{{ url_for('new_course') }}"
+    >+ Add Course as Admin</a
+  >
+</div>
+
+<div class="lesson-list">
+  {% for course in courses %}
+  <div class="lesson-row-card">
+    <div class="lesson-left">
+      <span
+        class="lesson-index-badge cat-{{ course.category|lower|replace(' & ', '-')|replace('&', '-')|replace('/', '-')|replace('+', 'p')|replace(' ', '-') }}"
+        >&lt;/&gt;</span
+      >
+      <div>
+        <h4>
+          <a href="{{ url_for('course_detail', course_id=course.id) }}"
+            >{{ course.title }}</a
+          >
+        </h4>
+        <small class="muted"
+          >By {{ course.instructor.name }} · {{ course.lessons|length }} lessons
+          · {{ course.category }}</small
+        >
+      </div>
+    </div>
+    <div class="lesson-right">
+      <span
+        class="tag {% if course.is_free %}tag-free{% else %}tag-paid{% endif %}"
+      >
+        {% if course.is_free %}Free{% else %}{{ course.formatted_price }}{% endif %}
+      </span>
+      {% if course.published %}
+      <span class="success-badge">Published ✓</span>
+      {% else %}
+      <form
+        method="post"
+        action="{{ url_for('publish_course', course_id=course.id) }}"
+        class="inline"
+      >
+        <button class="button small" type="submit">Approve & Publish</button>
+      </form>
+      {% endif %}
+      <a
+        class="button small secondary"
+        href="{{ url_for('edit_course', course_id=course.id) }}"
+        >Edit</a
+      >
+      <form
+        method="post"
+        action="{{ url_for('delete_course', course_id=course.id) }}"
+        onsubmit="return confirm('Delete this course permanently?');"
+        class="inline"
+      >
+        <button class="button danger small" type="submit">Delete</button>
+      </form>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty">No courses in the platform catalog yet.</div>
+  {% endfor %}
+</div>
+
+<div class="section-heading mt">
+  <h2>User Directory</h2>
+</div>
+
+<div class="panel table-panel">
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Joined</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>#{{ u.id }}</td>
+          <td><strong>{{ u.name }}</strong></td>
+          <td class="muted">{{ u.email }}</td>
+          <td>
+            <span
+              class="tag {% if u.role == 'admin' %}warning-tag{% elif u.role == 'instructor' %}cat-tag{% else %}tag-level{% endif %}"
+            >
+              {{ u.role|capitalize }}
+            </span>
+          </td>
+          <td class="muted">
+            {{ u.created_at.strftime('%Y-%m-%d') if u.created_at else '—' }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if recent_payments %}
+<div class="section-heading mt">
+  <h2>Recent Paid Course Purchases</h2>
+</div>
+<div class="panel table-panel">
+  <div class="table-responsive">
+    <table class="data-table">
+    <thead>
+      <tr>
+        <th>Transaction ID</th>
+        <th>Student</th>
+        <th>Course</th>
+        <th>Method</th>
+        <th>Amount</th>
+        <th>Date</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in recent_payments %}
+      <tr>
+        <td><code>{{ p.transaction_id }}</code></td>
+        <td>{{ p.student.name }}</td>
+        <td>
+          <a href="{{ url_for('course_detail', course_id=p.course_id) }}"
+            >{{ p.course.title }}</a
+          >
+        </td>
+        <td>{{ p.payment_method }}</td>
+        <td><strong>${{ '%.2f'|format(p.amount) }}</strong></td>
+        <td class="muted">{{ p.paid_at.strftime('%Y-%m-%d') if p.paid_at else '—' }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %} {% endblock %}

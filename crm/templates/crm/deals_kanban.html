@@ -1,0 +1,102 @@
+{% extends "crm/base.html" %}
+{% block title %}Pipeline Kanban{% endblock %}
+{% block page_title %}Pipeline — Kanban View{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+  <div style="display:flex;gap:8px;">
+    <a href="{{ url_for('deals', view='list') }}" class="btn btn-outline btn-sm">≡ List</a>
+    <a href="{{ url_for('deals', view='kanban') }}" class="btn btn-primary btn-sm">▦ Kanban</a>
+  </div>
+  <a href="{{ url_for('new_deal') }}" class="btn btn-primary">+ New Deal</a>
+</div>
+
+<div class="kanban-board" id="kanban-board">
+  {% for stage in pipeline_stages %}
+  {% set stage_deals = kanban[stage] %}
+  <div class="kanban-col" data-stage="{{ stage }}" id="col-{{ stage | replace(' ', '-') }}">
+    <div class="kanban-header">
+      <span>{{ stage }}</span>
+      <span style="background:#f1f5f9;border-radius:999px;padding:2px 8px;font-size:11px;">
+        {{ stage_deals|length }}
+      </span>
+    </div>
+    <div class="kanban-cards" data-stage="{{ stage }}">
+      {% for deal in stage_deals %}
+      <div class="kanban-card" draggable="true" data-id="{{ deal.id }}" data-stage="{{ deal.stage }}">
+        <div class="deal-title">
+          <a href="{{ url_for('deal_detail', deal_id=deal.id) }}" style="color:var(--text);text-decoration:none;">
+            {{ deal.title }}
+          </a>
+        </div>
+        <div class="deal-meta">
+          <span style="font-weight:700;color:var(--success);">{{ deal.formatted_value }}</span>
+          {% if deal.contact %} · {{ deal.contact.full_name }}{% endif %}
+        </div>
+        {% if deal.close_date %}
+        <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">
+          Close: {{ deal.close_date.strftime('%b %d') }}
+        </div>
+        {% endif %}
+        <div style="margin-top:8px;">
+          <div class="progress-wrap">
+            <div class="progress-bar" style="width:{{ deal.probability }}%;background:{{ deal.stage_color }};"></div>
+          </div>
+          <div style="font-size:10px;color:var(--text-muted);margin-top:2px;">{{ deal.probability }}% probability</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Drag-and-drop Kanban
+let draggedCard = null;
+
+document.querySelectorAll('.kanban-card').forEach(card => {
+  card.addEventListener('dragstart', e => {
+    draggedCard = card;
+    setTimeout(() => card.style.opacity = '0.4', 0);
+  });
+  card.addEventListener('dragend', e => {
+    card.style.opacity = '1';
+    draggedCard = null;
+  });
+});
+
+document.querySelectorAll('.kanban-cards').forEach(zone => {
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.style.background = '#ede9fe'; });
+  zone.addEventListener('dragleave', e => { zone.style.background = ''; });
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.style.background = '';
+    if (!draggedCard) return;
+    const newStage = zone.dataset.stage;
+    const dealId   = draggedCard.dataset.id;
+    if (draggedCard.dataset.stage === newStage) return;
+
+    zone.appendChild(draggedCard);
+    draggedCard.dataset.stage = newStage;
+
+    // Update column counts
+    document.querySelectorAll('.kanban-col').forEach(col => {
+      const count = col.querySelector('.kanban-cards').children.length;
+      col.querySelector('.kanban-header span:last-child').textContent = count;
+    });
+
+    // Persist via AJAX
+    fetch(`/deals/${dealId}/stage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stage: newStage })
+    }).then(r => r.json()).then(data => {
+      if (data.error) alert('Error: ' + data.error);
+    });
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,337 @@
+{% extends "base.html" %} {% block title %}{{ course.title }} | LearnHub{%
+endblock %} {% block content %}
+<p class="breadcrumbs">
+  <a href="{{ url_for('index') }}">← All Courses</a> /
+  <span>{{ course.category }}</span>
+</p>
+
+<div class="course-hero">
+  {% set logo_map = { 'python': 'python', 'javascript': 'javascript',
+  'typescript': 'typescript', 'react': 'react', 'html-css': 'html5',
+  'web-development': 'flask', 'data-science': 'pandas', 'databases':
+  'postgresql', 'computer-science': 'thealgorithms', 'ai-ml': 'pytorch',
+  'devops': 'docker', 'testing': 'pytest', 'cybersecurity': 'owasp', 'java':
+  'openjdk', 'cpp': 'cplusplus', 'backend': 'fastapi' } %} {% set cat_key =
+  course.category|lower|replace(' & ', '-')|replace('&', '-')|replace('/',
+  '-')|replace('+', 'p')|replace(' ', '-') %} {% set logo_slug =
+  logo_map.get(cat_key, '') %}
+  <div class="hero-top-badges">
+    {% if logo_slug %}
+    <img
+      class="hero-tech-logo"
+      src="https://cdn.simpleicons.org/{{ logo_slug }}/white"
+      alt="{{ course.category }}"
+      onerror="this.style.display = 'none'"
+    />
+    {% endif %}
+    <span
+      class="tag {% if course.is_free %}tag-free{% else %}tag-paid{% endif %}"
+    >
+      {% if course.is_free %}Free Course{% else %}Paid · {{
+      course.formatted_price }}{% endif %}
+    </span>
+    <span class="tag level-{{ course.level|lower }}">{{ course.level }}</span>
+    <span class="tag cat-tag">{{ course.category }}</span>
+    {% if not course.published %}
+    <span class="tag warning-tag">Draft / Unapproved</span>
+    {% endif %}
+  </div>
+
+  <h1>{{ course.title }}</h1>
+  <p class="lead">{{ course.description }}</p>
+
+  <div class="course-hero-meta">
+    <span>👨‍🏫 Instructor: <strong>{{ course.instructor.name }}</strong></span>
+    <span>📚 {{ course.lessons|length }} Lessons</span>
+    <span>❓ {{ course.quizzes|length }} Quizzes</span>
+    <span
+      >🏷️ Access:
+      <strong
+        >{% if course.is_free %}Free{% else %}{{ course.formatted_price }}{%
+        endif %}</strong
+      ></span
+    >
+  </div>
+
+  <div class="hero-enroll-action">
+    {% if current_user.is_authenticated and current_user.role == 'student' %} {%
+    if enrolled %}
+    <div class="enrolled-status-box">
+      <div class="status-header">
+        <div>
+          <span class="success-badge">✓ Enrolled in this course</span>
+          {% if payment %}
+          <span class="tag tag-paid" style="margin-left: 8px"
+            >Purchased · {{ payment.transaction_id }}</span
+          >
+          {% endif %}
+        </div>
+        <span class="progress-percent">{{ progress }}% Completed</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" style="width: {{ progress }}%"></div>
+      </div>
+      <div class="enrolled-buttons">
+        {% if course.lessons %}
+        <a
+          class="button"
+          href="{{ url_for('view_lesson', lesson_id=course.lessons[0].id) }}"
+        >
+          {% if progress > 0 %}Continue Learning →{% else %}Start Course Now →{%
+          endif %}
+        </a>
+        {% endif %} {% if progress == 100 %}
+        <a
+          class="button certificate-btn"
+          href="{{ url_for('certificate', course_id=course.id) }}"
+        >
+          🎓 View Certificate of Completion
+        </a>
+        {% endif %}
+        <form
+          method="post"
+          action="{{ url_for('unenroll', course_id=course.id) }}"
+          onsubmit="
+            return confirm(
+              'Are you sure you want to unenroll? Your progress will be reset.',
+            );
+          "
+          class="inline"
+        >
+          <button class="button danger small" type="submit">Unenroll</button>
+        </form>
+      </div>
+    </div>
+    {% elif course.is_free %}
+    <form method="post" action="{{ url_for('enroll', course_id=course.id) }}">
+      <button class="button hero-enroll-btn" type="submit">
+        🚀 Enroll in this Course for Free
+      </button>
+    </form>
+    {% else %}
+    <div class="paid-enroll-box">
+      <div class="paid-price-callout">
+        <span class="price-label">One-time course access</span>
+        <strong class="price-amount">{{ course.formatted_price }}</strong>
+      </div>
+      <a
+        class="button hero-enroll-btn paid-cta-btn"
+        href="{{ url_for('checkout', course_id=course.id) }}"
+      >
+        💳 Buy & Enroll for {{ course.formatted_price }} →
+      </a>
+    </div>
+    {% endif %} {% elif not current_user.is_authenticated %}
+    <a class="button hero-enroll-btn" href="{{ url_for('login') }}">
+      {% if course.is_free %}Log in to Enroll for Free{% else %}Log in to
+      Purchase ({{ course.formatted_price }}){% endif %}
+    </a>
+    {% endif %}
+
+    <!-- Instructor / Admin Management Actions -->
+    {% if current_user.is_authenticated and (current_user.role == 'admin' or
+    course.instructor_id == current_user.id) %}
+    <div class="instructor-course-controls">
+      <span class="muted">Manage:</span>
+      <a
+        class="button secondary small"
+        href="{{ url_for('edit_course', course_id=course.id) }}"
+        >✏️ Edit Course</a
+      >
+      <a
+        class="button secondary small"
+        href="{{ url_for('new_lesson', course_id=course.id) }}"
+        >+ Add Lesson</a
+      >
+      <a
+        class="button secondary small"
+        href="{{ url_for('new_quiz', course_id=course.id) }}"
+        >+ Add Quiz</a
+      >
+      <form
+        method="post"
+        action="{{ url_for('delete_course', course_id=course.id) }}"
+        onsubmit="
+          return confirm(
+            'Are you sure you want to permanently delete this course and all its lessons?',
+          );
+        "
+        class="inline"
+      >
+        <button class="button danger small" type="submit">
+          🗑 Delete Course
+        </button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="section-heading">
+  <div>
+    <h2>Curriculum & Lessons</h2>
+    <p class="muted">
+      Step-by-step programming lessons with explanations and code.
+    </p>
+  </div>
+  {% if current_user.is_authenticated and (current_user.role == 'admin' or
+  course.instructor_id == current_user.id) %}
+  <div class="actions">
+    <a
+      class="button secondary small"
+      href="{{ url_for('new_lesson', course_id=course.id) }}"
+      >+ Add Lesson</a
+    >
+  </div>
+  {% endif %}
+</div>
+
+<div class="lesson-list">
+  {% for lesson in course.lessons %}
+  <div
+    class="lesson-row-card {% if lesson.id in completed_lessons %}completed{% endif %}"
+  >
+    <div class="lesson-left">
+      <span class="lesson-index-badge">
+        {% if lesson.id in completed_lessons %}✓{% else %}{{ loop.index }}{%
+        endif %}
+      </span>
+      <div>
+        <h4>
+          <a href="{{ url_for('view_lesson', lesson_id=lesson.id) }}"
+            >{{ lesson.title }}</a
+          >
+        </h4>
+        <small class="muted"
+          >Lesson {{ loop.index }} · Includes code tutorial</small
+        >
+      </div>
+    </div>
+
+    <div class="lesson-right">
+      {% if lesson.id in completed_lessons %}
+      <span class="completed-badge">Completed ✓</span>
+      {% endif %} {% set can_access = enrolled or (current_user.is_authenticated
+      and current_user.role in ['admin', 'instructor']) %} {% if not
+      course.is_free and not can_access %}
+      <span class="tag tag-locked">🔒 Paid</span>
+      {% else %}
+      <a
+        class="button small secondary"
+        href="{{ url_for('view_lesson', lesson_id=lesson.id) }}"
+      >
+        Open Lesson →
+      </a>
+      {% endif %} {% if current_user.is_authenticated and (current_user.role ==
+      'admin' or course.instructor_id == current_user.id) %}
+      <a
+        class="icon-btn"
+        href="{{ url_for('edit_lesson', lesson_id=lesson.id) }}"
+        title="Edit lesson"
+        >✏️</a
+      >
+      <form
+        method="post"
+        action="{{ url_for('delete_lesson', lesson_id=lesson.id) }}"
+        onsubmit="return confirm('Delete this lesson?');"
+        class="inline"
+      >
+        <button
+          class="icon-btn danger-text"
+          type="submit"
+          title="Delete lesson"
+        >
+          🗑
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="empty">
+    <p>No lessons have been added to this course yet.</p>
+    {% if current_user.is_authenticated and (current_user.role == 'admin' or
+    course.instructor_id == current_user.id) %}
+    <a class="button" href="{{ url_for('new_lesson', course_id=course.id) }}"
+      >Add First Lesson</a
+    >
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% if course.quizzes %}
+<div class="section-heading mt">
+  <div>
+    <h2>Quizzes & Knowledge Checks</h2>
+    <p class="muted">
+      Test your understanding of the concepts covered in this course.
+    </p>
+  </div>
+  {% if current_user.is_authenticated and (current_user.role == 'admin' or
+  course.instructor_id == current_user.id) %}
+  <div class="actions">
+    <a
+      class="button secondary small"
+      href="{{ url_for('new_quiz', course_id=course.id) }}"
+      >+ Add Quiz</a
+    >
+  </div>
+  {% endif %}
+</div>
+
+<div class="lesson-list">
+  {% for quiz in course.quizzes %}
+  <div class="lesson-row-card">
+    <div class="lesson-left">
+      <span class="lesson-index-badge quiz-badge">?</span>
+      <div>
+        <h4>
+          <a href="{{ url_for('take_quiz', quiz_id=quiz.id) }}"
+            >{{ quiz.title }}</a
+          >
+        </h4>
+        <small class="muted">{{ quiz.question|truncate(80) }}</small>
+      </div>
+    </div>
+    <div class="lesson-right">
+      {% if quiz.id in quiz_scores %} {% if quiz_scores[quiz.id] == 1 %}
+      <span class="success-badge">Score: 1/1 ✓</span>
+      {% else %}
+      <span class="muted">Score: 0/1</span>
+      {% endif %} {% endif %} {% set can_access_quiz = enrolled or
+      (current_user.is_authenticated and current_user.role in ['admin',
+      'instructor']) %} {% if not course.is_free and not can_access_quiz %}
+      <span class="tag tag-locked">🔒 Paid</span>
+      {% else %}
+      <a
+        class="button small"
+        href="{{ url_for('take_quiz', quiz_id=quiz.id) }}"
+      >
+        {% if quiz.id in quiz_scores %}Retake Quiz →{% else %}Take Quiz →{%
+        endif %}
+      </a>
+      {% endif %} {% if current_user.is_authenticated and (current_user.role ==
+      'admin' or course.instructor_id == current_user.id) %}
+      <a
+        class="icon-btn"
+        href="{{ url_for('edit_quiz', quiz_id=quiz.id) }}"
+        title="Edit quiz"
+        >✏️</a
+      >
+      <form
+        method="post"
+        action="{{ url_for('delete_quiz', quiz_id=quiz.id) }}"
+        onsubmit="return confirm('Delete this quiz?');"
+        class="inline"
+      >
+        <button class="icon-btn danger-text" type="submit" title="Delete quiz">
+          🗑
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %} {% endblock %}

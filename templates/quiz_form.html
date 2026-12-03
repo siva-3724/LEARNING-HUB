@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Edit Quiz{% else %}Create Quiz{% endif %} | LearnHub{% endblock %}
+
+{% block content %}
+<div class="form-wrap wide">
+  <p class="eyebrow">ASSESSMENT STUDIO</p>
+  <h1>{% if is_edit %}Edit Quiz{% else %}Create a Quiz{% endif %}</h1>
+  <p class="muted">Course: <strong>{{ course.title }}</strong></p>
+
+  <form method="post" class="panel form">
+    <label>Quiz Title
+      <input
+        name="title"
+        required
+        value="{% if is_edit %}{{ quiz.title }}{% endif %}"
+        placeholder="e.g. Python List Comprehensions & Filtering Quiz"
+      />
+    </label>
+
+    <label>Question & Code Snippet
+      <small>Supports Markdown and code snippets (e.g. ```python ... ```).</small>
+      <textarea
+        name="question"
+        rows="6"
+        required
+        placeholder="What is the output of the following code?&#10;&#10;```python&#10;x = [1, 2, 3]&#10;print(len(x))&#10;```"
+      >{% if is_edit %}{{ quiz.question }}{% endif %}</textarea>
+    </label>
+
+    <div class="two-col">
+      <label>Option A
+        <input name="option_a" required value="{% if is_edit %}{{ quiz.option_a }}{% endif %}" placeholder="Choice A text" />
+      </label>
+      <label>Option B
+        <input name="option_b" required value="{% if is_edit %}{{ quiz.option_b }}{% endif %}" placeholder="Choice B text" />
+      </label>
+      <label>Option C
+        <input name="option_c" required value="{% if is_edit %}{{ quiz.option_c }}{% endif %}" placeholder="Choice C text" />
+      </label>
+      <label>Option D
+        <input name="option_d" required value="{% if is_edit %}{{ quiz.option_d }}{% endif %}" placeholder="Choice D text" />
+      </label>
+    </div>
+
+    <label>Correct Option
+      <select name="correct_option">
+        <option value="A" {% if is_edit and quiz.correct_option == 'A' %}selected{% endif %}>Option A</option>
+        <option value="B" {% if is_edit and quiz.correct_option == 'B' %}selected{% endif %}>Option B</option>
+        <option value="C" {% if is_edit and quiz.correct_option == 'C' %}selected{% endif %}>Option C</option>
+        <option value="D" {% if is_edit and quiz.correct_option == 'D' %}selected{% endif %}>Option D</option>
+      </select>
+    </label>
+
+    <label>Detailed Code Explanation
+      <small>Explain the reasoning and code behavior to help students understand why this option is correct.</small>
+      <textarea
+        name="explanation"
+        rows="4"
+        placeholder="In Python, lists are mutable objects, so modifying the alias modifies the underlying list..."
+      >{% if is_edit and quiz.explanation %}{{ quiz.explanation }}{% endif %}</textarea>
+    </label>
+
+    <div class="form-actions">
+      <button class="button" type="submit">
+        {% if is_edit %}Save Quiz Changes{% else %}Create Quiz{% endif %}
+      </button>
+      <a class="button secondary" href="{{ url_for('course_detail', course_id=course.id) }}">
+        Cancel
+      </a>
+    </div>
+  </form>
+</div>
+{% endblock %}

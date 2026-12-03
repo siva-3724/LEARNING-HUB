@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Quiz Result · {{ quiz.title }} | LearnHub{% endblock %}
+
+{% block content %}
+<div class="lesson-top-nav">
+  <a class="nav-back" href="{{ url_for('course_detail', course_id=quiz.course_id) }}">
+    ← Back to {{ course.title }}
+  </a>
+  <span class="lesson-counter">Quiz {{ quiz_index }} of {{ total_quizzes }}</span>
+</div>
+
+<div class="form-wrap wide">
+  <div class="panel result-card">
+    <p class="eyebrow">ASSESSMENT FEEDBACK</p>
+    <div class="score-circle {% if attempt.score == 1 %}passed{% else %}failed{% endif %}">
+      <h1>{{ attempt.score }} / 1</h1>
+    </div>
+
+    {% if attempt.score == 1 %}
+    <h2 class="result-title success-text">Outstanding Work! Correct Answer ✓</h2>
+    <p class="result-message">
+      You correctly identified that option <strong>{{ attempt.selected_option }}</strong> is the right answer.
+    </p>
+    {% else %}
+    <h2 class="result-title danger-text">Incorrect Selection</h2>
+    <p class="result-message">
+      You selected option <strong>{{ attempt.selected_option }}</strong>. The correct answer was option <strong>{{ quiz.correct_option }}</strong>.
+    </p>
+    {% endif %}
+
+    <!-- Question & Code Review Box -->
+    <div class="result-review-box">
+      <div class="review-header">
+        <span class="quiz-q-num">Question Review:</span>
+        <span class="tag tag-quiz">{{ quiz.title }}</span>
+      </div>
+      <div class="quiz-question-body markdown-content" id="quiz-question-body">{{ quiz.question }}</div>
+    </div>
+
+    <!-- Options Breakdown -->
+    <div class="review-options-breakdown">
+      <h4>Options Breakdown:</h4>
+      <div class="breakdown-list">
+        {% for letter, option in [('A', quiz.option_a), ('B', quiz.option_b), ('C', quiz.option_c), ('D', quiz.option_d)] %}
+          <div class="breakdown-card {% if letter == quiz.correct_option %}is-correct{% elif letter == attempt.selected_option and letter != quiz.correct_option %}is-incorrect{% endif %}">
+            <span class="breakdown-letter">{{ letter }}</span>
+            <span class="breakdown-text">{{ option }}</span>
+            <span class="breakdown-status">
+              {% if letter == quiz.correct_option and letter == attempt.selected_option %}
+                <strong class="success-text">✓ Your Selection (Correct)</strong>
+              {% elif letter == quiz.correct_option %}
+                <strong class="success-text">✓ Correct Answer</strong>
+              {% elif letter == attempt.selected_option %}
+                <strong class="danger-text">✕ Your Selection</strong>
+              {% endif %}
+            </span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Detailed Code Explanation -->
+    {% if quiz.explanation %}
+    <div class="explanation-box">
+      <div class="explanation-header">
+        <span class="explanation-icon">💡</span>
+        <h3>Detailed Code & Logic Explanation:</h3>
+      </div>
+      <div class="explanation-body markdown-content" id="quiz-explanation-body">
+{{ quiz.explanation }}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Action Buttons -->
+    <div class="result-actions">
+      {% if next_quiz %}
+      <a class="button next-quiz-btn" href="{{ url_for('take_quiz', quiz_id=next_quiz.id) }}">
+        Proceed to Next Quiz: {{ next_quiz.title }} →
+      </a>
+      {% endif %}
+      <a class="button secondary" href="{{ url_for('take_quiz', quiz_id=quiz.id) }}">Retake Quiz</a>
+      <a class="button secondary" href="{{ url_for('course_detail', course_id=quiz.course_id) }}">Back to Course</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

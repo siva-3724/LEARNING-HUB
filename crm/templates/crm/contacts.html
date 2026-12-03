@@ -1,0 +1,127 @@
+{% extends "crm/base.html" %}
+{% block title %}Contacts{% endblock %}
+{% block page_title %}Contacts{% endblock %}
+
+{% block content %}
+<!-- Filters -->
+<div class="card mb-6">
+  <div class="card-body" style="padding:14px 20px;">
+    <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+      <div class="search-bar" style="flex:1;min-width:200px;">
+        <input type="text" name="q" value="{{ q }}" placeholder="Search contacts..."/>
+      </div>
+      <select name="status" style="width:140px;">
+        <option value="">All Statuses</option>
+        {% for s in ['lead','prospect','customer','churned'] %}
+        <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s.title() }}</option>
+        {% endfor %}
+      </select>
+      <select name="source" style="width:150px;">
+        <option value="">All Sources</option>
+        {% for s in ['website','referral','cold_outreach','event','social','other'] %}
+        <option value="{{ s }}" {% if source == s %}selected{% endif %}>{{ s.replace('_',' ').title() }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('contacts') }}" class="btn btn-outline">Clear</a>
+      <a href="{{ url_for('new_contact') }}" class="btn btn-primary" style="margin-left:auto;">+ New Contact</a>
+    </form>
+  </div>
+</div>
+
+<!-- Table -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">{{ contacts.total }} Contact{% if contacts.total != 1 %}s{% endif %}</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Company</th>
+          <th>Email</th>
+          <th>Status</th>
+          <th>Source</th>
+          <th>Owner</th>
+          <th>Added</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in contacts.items %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="avatar" style="width:32px;height:32px;font-size:12px;">{{ c.initials }}</div>
+              <div>
+                <a href="{{ url_for('contact_detail', contact_id=c.id) }}"
+                   style="font-weight:600;color:var(--text);text-decoration:none;">
+                  {{ c.full_name }}
+                </a>
+                {% if c.job_title %}<div style="font-size:11px;color:var(--text-muted);">{{ c.job_title }}</div>{% endif %}
+              </div>
+            </div>
+          </td>
+          <td>
+            {% if c.company %}
+            <a href="{{ url_for('company_detail', company_id=c.company.id) }}"
+               style="color:var(--primary);text-decoration:none;font-size:13px;">
+              {{ c.company.name }}
+            </a>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td>
+            {% if c.email %}
+            <a href="mailto:{{ c.email }}" style="color:var(--info);font-size:13px;">{{ c.email }}</a>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td><span class="badge badge-{{ c.status }}">{{ c.status.title() }}</span></td>
+          <td><span class="text-muted" style="font-size:12px;">{{ c.source.replace('_',' ').title() if c.source else '—' }}</span></td>
+          <td>
+            {% if c.owner %}
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div class="avatar" style="width:22px;height:22px;font-size:9px;">{{ c.owner.initials }}</div>
+              <span style="font-size:12px;">{{ c.owner.name.split()[0] }}</span>
+            </div>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td class="text-muted text-sm">{{ c.created_at.strftime('%b %d, %Y') }}</td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <a href="{{ url_for('contact_detail', contact_id=c.id) }}" class="btn btn-outline btn-sm">View</a>
+              <a href="{{ url_for('edit_contact', contact_id=c.id) }}" class="btn btn-outline btn-sm">Edit</a>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">
+          No contacts found. <a href="{{ url_for('new_contact') }}" style="color:var(--primary);">Add one →</a>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <!-- Pagination -->
+  {% if contacts.pages > 1 %}
+  <div class="card-body" style="padding-top:0;">
+    <div class="pagination">
+      {% if contacts.has_prev %}
+      <a class="page-btn" href="?page={{ contacts.prev_num }}&q={{ q }}&status={{ status }}&source={{ source }}">‹ Prev</a>
+      {% endif %}
+      {% for p in contacts.iter_pages() %}
+        {% if p %}
+        <a class="page-btn {% if p == contacts.page %}active{% endif %}"
+           href="?page={{ p }}&q={{ q }}&status={{ status }}&source={{ source }}">{{ p }}</a>
+        {% else %}
+        <span class="page-btn">…</span>
+        {% endif %}
+      {% endfor %}
+      {% if contacts.has_next %}
+      <a class="page-btn" href="?page={{ contacts.next_num }}&q={{ q }}&status={{ status }}&source={{ source }}">Next ›</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

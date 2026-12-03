@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Edit Course{% else %}Create Course{% endif %} | LearnHub{% endblock %}
+{% block content %}
+<div class="form-wrap wide">
+  <p class="eyebrow">INSTRUCTOR STUDIO</p>
+  <h1>
+    {% if is_edit %}Edit Course: {{ course.title }}{% else %}Create a New
+    Course{% endif %}
+  </h1>
+  <p class="muted">
+    Set up your course details, programming category, and skill level.
+  </p>
+
+  <form method="post" class="panel form">
+    <label
+      >Course Title
+      <input
+        name="title"
+        required
+        maxlength="180"
+        value="{% if is_edit %}{{ course.title }}{% endif %}"
+        placeholder="e.g. Modern Full-Stack Python Mastery"
+      />
+    </label>
+
+    <label
+      >Description & Learning Objectives
+      <textarea
+        name="description"
+        rows="5"
+        required
+        placeholder="Provide a comprehensive overview of what students will build and learn..."
+      >{% if is_edit %}{{ course.description }}{% endif %}</textarea>
+    </label>
+
+    <div class="two-col">
+      <label
+        >Category
+        <input
+          name="category"
+          required
+          value="{% if is_edit %}{{ course.category }}{% else %}Python{% endif %}"
+          placeholder="e.g. Python, Web Development, Databases"
+        />
+      </label>
+      <label
+        >Skill Level
+        <select name="level">
+          <option value="Beginner" {% if is_edit and course.level == "Beginner" %}selected{% endif %}>
+            Beginner
+          </option>
+          <option value="Intermediate" {% if is_edit and course.level == "Intermediate" %}selected{% endif %}>
+            Intermediate
+          </option>
+          <option value="Advanced" {% if is_edit and course.level == "Advanced" %}selected{% endif %}>
+            Advanced
+          </option>
+        </select>
+      </label>
+    </div>
+
+    <div class="pricing-section">
+      <span class="pricing-section-label">Course Pricing Tier</span>
+      <div class="two-col">
+        <label class="pricing-option-card">
+          <input
+            type="radio"
+            name="pricing_type"
+            value="free"
+            {% if not is_edit or course.is_free %}checked{% endif %}
+            onchange="togglePriceInput()"
+          />
+          <div>
+            <strong>Free Course</strong>
+            <small>Open enrollment for all students ($0.00)</small>
+          </div>
+        </label>
+        <label class="pricing-option-card">
+          <input
+            type="radio"
+            name="pricing_type"
+            value="paid"
+            {% if is_edit and not course.is_free %}checked{% endif %}
+            onchange="togglePriceInput()"
+          />
+          <div>
+            <strong>Paid Course</strong>
+            <small>Requires checkout before enrollment</small>
+          </div>
+        </label>
+      </div>
+
+      <label
+        id="price-input-wrap"
+        style="{% if not is_edit or course.is_free %}display: none;{% endif %}"
+      >
+        Course Price (USD $)
+        <input
+          type="number"
+          name="price"
+          id="course-price-input"
+          step="0.01"
+          min="0.01"
+          max="9999.99"
+          value="{% if is_edit and not course.is_free %}{{ '%.2f'|format(course.price) }}{% else %}49.99{% endif %}"
+          placeholder="e.g. 49.99"
+        />
+      </label>
+    </div>
+
+    <script>
+      function togglePriceInput() {
+        const paidRadio = document.querySelector(
+          'input[name="pricing_type"][value="paid"]',
+        );
+        const wrap = document.getElementById("price-input-wrap");
+        const input = document.getElementById("course-price-input");
+        if (paidRadio && paidRadio.checked) {
+          wrap.style.display = "grid";
+          input.required = true;
+          input.disabled = false;
+        } else {
+          wrap.style.display = "none";
+          input.required = false;
+          input.disabled = true;
+        }
+      }
+      document.addEventListener("DOMContentLoaded", togglePriceInput);
+    </script>
+
+    {% if current_user.role == 'admin' and is_edit %}
+    <label class="choice">
+      <input
+        type="checkbox"
+        name="published"
+        value="1"
+        {% if course.published %}checked{% endif %}
+      />
+      <span>Publish this course to the public catalog</span>
+    </label>
+    {% endif %}
+
+    <div class="form-actions">
+      <button class="button" type="submit">
+        {% if is_edit %}Save Changes{% else %}Create Course & Add Lessons{% endif %}
+      </button>
+      <a
+        class="button secondary"
+        href="{% if is_edit %}{{ url_for('course_detail', course_id=course.id) }}{% else %}{{ url_for('dashboard') }}{% endif %}"
+      >
+        Cancel
+      </a>
+    </div>
+  </form>
+</div>
+{% endblock %}

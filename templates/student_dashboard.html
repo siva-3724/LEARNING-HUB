@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard | LearnHub{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+  <div>
+    <p class="eyebrow">YOUR LEARNING SPACE</p>
+    <h1>Welcome back, {{ current_user.name }}</h1>
+    <p class="lead">Track your ongoing courses, complete coding lessons, and earn certificates.</p>
+  </div>
+  <div class="dashboard-quick-actions">
+    <a class="button secondary" href="{{ url_for('playground') }}">⚡ Open Code Playground</a>
+    <a class="button" href="{{ url_for('index') }}">Browse Catalog</a>
+  </div>
+</div>
+
+<div class="section-heading mt">
+  <h2>Enrolled Courses ({{ rows|length }})</h2>
+  <a class="button secondary small" href="{{ url_for('index') }}">Explore More Courses</a>
+</div>
+
+<div class="course-grid">
+  {% for row in rows %}
+  <article class="course-card student-course-card">
+    <div class="course-cover cat-{{ row.course.category|lower|replace(' & ', '-')|replace('&', '-')|replace('/', '-')|replace('+', 'p')|replace(' ', '-') }}">
+      {% set logo_map = {
+        'python': 'python',
+        'javascript': 'javascript',
+        'typescript': 'typescript',
+        'react': 'react',
+        'html-css': 'html5',
+        'web-development': 'flask',
+        'data-science': 'pandas',
+        'databases': 'postgresql',
+        'computer-science': 'thealgorithms',
+        'ai-ml': 'pytorch',
+        'devops': 'docker',
+        'testing': 'pytest',
+        'cybersecurity': 'owasp',
+        'java': 'openjdk',
+        'cpp': 'cplusplus',
+        'backend': 'fastapi'
+      } %}
+      {% set cat_key = row.course.category|lower|replace(' & ', '-')|replace('&', '-')|replace('/', '-')|replace('+', 'p')|replace(' ', '-') %}
+      {% set logo_slug = logo_map.get(cat_key, '') %}
+      <div class="cover-logo-wrap">
+        {% if logo_slug %}
+        <img class="cover-tech-logo"
+             src="https://cdn.simpleicons.org/{{ logo_slug }}/white"
+             alt="{{ row.course.category }}"
+             onerror="this.style.display='none'" />
+        {% endif %}
+      </div>
+      <span class="cover-cat-name">{{ row.course.category }}</span>
+    </div>
+    <div class="course-body">
+      <div class="card-meta">
+        <span class="tag {% if row.course.is_free %}tag-free{% else %}tag-paid{% endif %}">
+          {% if row.course.is_free %}Free{% else %}Paid · {{ row.course.formatted_price }}{% endif %}
+        </span>
+        <span class="tag tag-level">{{ row.course.level }}</span>
+        <span class="tag tag-lessons">{{ row.course.lessons|length }} Lessons</span>
+      </div>
+      <h3>{{ row.course.title }}</h3>
+      
+      <div class="student-progress-section">
+        <div class="progress-info">
+          <span>Progress</span>
+          <strong>{{ row.progress }}%</strong>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" style="width: {{ row.progress }}%"></div>
+        </div>
+      </div>
+
+      <div class="student-card-actions">
+        <a class="button small full" href="{{ url_for('course_detail', course_id=row.course.id) }}">
+          {% if row.progress == 100 %}Review Course ✓{% elif row.progress > 0 %}Continue Learning →{% else %}Start Learning →{% endif %}
+        </a>
+        {% if row.progress == 100 %}
+        <a class="button secondary small full mt-s" href="{{ url_for('certificate', course_id=row.course.id) }}">
+          🎓 View Certificate
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </article>
+  {% else %}
+  <div class="empty">
+    <h3>You have not enrolled in any courses yet.</h3>
+    <p>Explore our courses with full code examples in Python, Web Development, Data Science, and SQL.</p>
+    <a class="button" href="{{ url_for('index') }}">Explore All Courses</a>
+  </div>
+  {% endfor %}
+</div>
+
+{% if payments %}
+<div class="section-heading mt">
+  <h2>Payment Receipts ({{ payments|length }})</h2>
+</div>
+<div class="panel table-panel">
+  <div class="table-responsive">
+    <table class="data-table">
+    <thead>
+      <tr>
+        <th>Transaction ID</th>
+        <th>Course</th>
+        <th>Method</th>
+        <th>Amount</th>
+        <th>Date</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in payments %}
+      <tr>
+        <td><code>{{ p.transaction_id }}</code></td>
+        <td><a href="{{ url_for('course_detail', course_id=p.course_id) }}">{{ p.course.title }}</a></td>
+        <td>{{ p.payment_method }}</td>
+        <td><strong>${{ '%.2f'|format(p.amount) }}</strong></td>
+        <td class="muted">{{ p.paid_at.strftime('%Y-%m-%d') }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
