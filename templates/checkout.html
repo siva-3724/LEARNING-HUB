@@ -83,13 +83,24 @@
 
   <aside class="panel checkout-summary-panel">
     <p class="eyebrow">ORDER SUMMARY</p>
-    <span class="tag tag-paid">Paid Course</span>
+    <div class="card-meta">
+      <span class="tag {% if course.is_technical %}track-badge-tech{% else %}track-badge-nontech{% endif %}">
+        {% if course.is_technical %}💻 Technical{% else %}📘 Non-Technical{% endif %}
+      </span>
+      <span class="tag tag-paid">Paid Course</span>
+    </div>
     <h2>{{ course.title }}</h2>
     <p class="muted">Instructor: <strong>{{ course.instructor.name }}</strong></p>
     <ul class="summary-perks">
+      {% if course.is_technical %}
       <li>✓ {{ course.lessons|length }} Interactive Coding Lessons</li>
       <li>✓ {{ course.quizzes|length }} Auto-Graded Knowledge Quizzes</li>
       <li>✓ In-Browser Python & JS Code Playground</li>
+      {% else %}
+      <li>✓ {{ course.lessons|length }} Structured Strategy & Framework Lessons</li>
+      <li>✓ {{ course.quizzes|length }} Auto-Graded Knowledge Quizzes</li>
+      <li>✓ Practical Templates, Checklists & Case Examples</li>
+      {% endif %}
       <li>✓ Verified Certificate of Completion</li>
     </ul>
     <div class="summary-total-row">

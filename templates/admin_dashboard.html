@@ -3,7 +3,7 @@
 {% block content %}
 <p class="eyebrow">PLATFORM ADMINISTRATION</p>
 <h1>Admin Dashboard</h1>
-<p class="lead">System metrics, user directory, and course approval status.</p>
+<p class="lead">System metrics, user directory, and separated Technical & Non-Technical course catalogs.</p>
 
 <div class="stats">
   <div class="stat">
@@ -13,6 +13,7 @@
   <div class="stat">
     <span>Total Courses</span>
     <strong>{{ courses|length }}</strong>
+    <small class="stat-sub">{{ technical_courses|length }} Technical · {{ non_technical_courses|length }} Non-Technical</small>
   </div>
   <div class="stat">
     <span>Total Enrollments</span>
@@ -25,18 +26,32 @@
 </div>
 
 <div class="section-heading">
-  <h2>Course Approvals & Catalog</h2>
-  <a class="button secondary small" href="{{ url_for('new_course') }}"
-    >+ Add Course as Admin</a
-  >
+  <div>
+    <h2>Course Approvals & Catalog</h2>
+    <div class="pill-group mt-s">
+      <a class="filter-pill {% if not selected_type %}active{% endif %}" href="{{ url_for('admin_dashboard') }}">
+        All ({{ courses|length }})
+      </a>
+      <a class="filter-pill {% if selected_type == 'technical' %}active{% endif %}" href="{{ url_for('admin_dashboard', course_type='technical') }}">
+        💻 Technical ({{ technical_courses|length }})
+      </a>
+      <a class="filter-pill {% if selected_type == 'non_technical' %}active{% endif %}" href="{{ url_for('admin_dashboard', course_type='non_technical') }}">
+        📘 Non-Technical ({{ non_technical_courses|length }})
+      </a>
+    </div>
+  </div>
+  <div class="dashboard-quick-actions">
+    <a class="button secondary small" href="{{ url_for('new_course', course_type='technical') }}">+ Add Technical Course</a>
+    <a class="button secondary small" href="{{ url_for('new_course', course_type='non_technical') }}">+ Add Non-Technical Course</a>
+  </div>
 </div>
-<div class="lesson-list">
-  {% for course in courses %}
+
+{% macro render_admin_course_row(course) %}
   <div class="lesson-row-card">
     <div class="lesson-left">
       <span
         class="lesson-index-badge cat-{{ course.category|lower|replace(' & ', '-')|replace('&', '-')|replace('/', '-')|replace('+', 'p')|replace(' ', '-') }}"
-        >&lt;/&gt;</span
+        >{% if course.is_technical %}&lt;/&gt;{% else %}📘{% endif %}</span
       >
       <div>
         <h4>
@@ -46,11 +61,14 @@
         </h4>
         <small class="muted"
           >By {{ course.instructor.name }} · {{ course.lessons|length }} lessons
-          · {{ course.category }}</small
+          · {{ course.category }} · {{ course.course_type_label }}</small
         >
       </div>
     </div>
     <div class="lesson-right">
+      <span class="tag {% if course.is_technical %}track-badge-tech{% else %}track-badge-nontech{% endif %}">
+        {{ course.course_type_label }}
+      </span>
       <span
         class="tag {% if course.is_free %}tag-free{% else %}tag-paid{% endif %}"
       >
@@ -82,10 +100,35 @@
       </form>
     </div>
   </div>
+{% endmacro %}
+
+{% if not selected_type or selected_type == 'technical' %}
+<div class="track-section-header">
+  <h3>💻 Technical Courses</h3>
+  <span class="track-count-pill track-count-tech">{{ technical_courses|length }} Courses</span>
+</div>
+<div class="lesson-list">
+  {% for course in technical_courses %}
+    {{ render_admin_course_row(course) }}
   {% else %}
-  <div class="empty">No courses in the platform catalog yet.</div>
+  <div class="empty">No technical courses in the catalog yet.</div>
   {% endfor %}
 </div>
+{% endif %}
+
+{% if not selected_type or selected_type == 'non_technical' %}
+<div class="track-section-header mt">
+  <h3>📘 Non-Technical Courses</h3>
+  <span class="track-count-pill track-count-nontech">{{ non_technical_courses|length }} Courses</span>
+</div>
+<div class="lesson-list">
+  {% for course in non_technical_courses %}
+    {{ render_admin_course_row(course) }}
+  {% else %}
+  <div class="empty">No non-technical courses in the catalog yet.</div>
+  {% endfor %}
+</div>
+{% endif %}
 
 <div class="section-heading mt">
   <h2>User Directory</h2>
@@ -125,6 +168,7 @@
     </table>
   </div>
 </div>
+
 {% if recent_payments %}
 <div class="section-heading mt">
   <h2>Recent Paid Course Purchases</h2>
@@ -132,33 +176,34 @@
 <div class="panel table-panel">
   <div class="table-responsive">
     <table class="data-table">
-    <thead>
-      <tr>
-        <th>Transaction ID</th>
-        <th>Student</th>
-        <th>Course</th>
-        <th>Method</th>
-        <th>Amount</th>
-        <th>Date</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for p in recent_payments %}
-      <tr>
-        <td><code>{{ p.transaction_id }}</code></td>
-        <td>{{ p.student.name }}</td>
-        <td>
-          <a href="{{ url_for('course_detail', course_id=p.course_id) }}"
-            >{{ p.course.title }}</a
-          >
-        </td>
-        <td>{{ p.payment_method }}</td>
-        <td><strong>${{ '%.2f'|format(p.amount) }}</strong></td>
-        <td class="muted">{{ p.paid_at.strftime('%Y-%m-%d') if p.paid_at else '—' }}</td>
-      </tr>
-      {% endfor %}
+      <thead>
+        <tr>
+          <th>Transaction ID</th>
+          <th>Student</th>
+          <th>Course</th>
+          <th>Method</th>
+          <th>Amount</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in recent_payments %}
+        <tr>
+          <td><code>{{ p.transaction_id }}</code></td>
+          <td>{{ p.student.name }}</td>
+          <td>
+            <a href="{{ url_for('course_detail', course_id=p.course_id) }}"
+              >{{ p.course.title }}</a
+            >
+          </td>
+          <td>{{ p.payment_method }}</td>
+          <td><strong>${{ '%.2f'|format(p.amount) }}</strong></td>
+          <td class="muted">{{ p.paid_at.strftime('%Y-%m-%d') if p.paid_at else '—' }}</td>
+        </tr>
+        {% endfor %}
       </tbody>
     </table>
   </div>
 </div>
-{% endif %} {% endblock %}
+{% endif %}
+{% endblock %}

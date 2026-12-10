@@ -6,7 +6,7 @@
   <div>
     <p class="eyebrow">YOUR LEARNING SPACE</p>
     <h1>Welcome back, {{ current_user.name }}</h1>
-    <p class="lead">Track your ongoing courses, complete coding lessons, and earn certificates.</p>
+    <p class="lead">Track your Technical and Non-Technical courses, complete lessons, and earn certificates.</p>
   </div>
   <div class="dashboard-quick-actions">
     <a class="button secondary" href="{{ url_for('playground') }}">⚡ Open Code Playground</a>
@@ -19,42 +19,43 @@
   <a class="button secondary small" href="{{ url_for('index') }}">Explore More Courses</a>
 </div>
 
-<div class="course-grid">
-  {% for row in rows %}
+{% macro render_student_card(row) %}
+  {% set logo_map = {
+    'python': 'python', 'javascript': 'javascript',
+    'typescript': 'typescript', 'react': 'react', 'html-css': 'html5',
+    'web-development': 'flask', 'data-science': 'pandas',
+    'databases': 'postgresql', 'computer-science': 'thealgorithms',
+    'ai-ml': 'pytorch', 'devops': 'docker', 'testing': 'pytest',
+    'cybersecurity': 'owasp', 'java': 'openjdk', 'cpp': 'cplusplus',
+    'backend': 'fastapi'
+  } %}
+  {% set nontech_icon_map = {
+    'communication': '💬', 'project-management': '📋', 'digital-marketing': '📣',
+    'design-ux': '🎨', 'finance-business': '💰', 'leadership': '🧭',
+    'productivity': '⏱️', 'product-management': '🚀'
+  } %}
+  {% set cat_key = row.course.category|lower|replace(' & ', '-')|replace('&', '-')|replace('/', '-')|replace('+', 'p')|replace(' ', '-') %}
+  {% set logo_slug = logo_map.get(cat_key, '') %}
+  {% set icon_emoji = nontech_icon_map.get(cat_key, '📘' if not row.course.is_technical else '💻') %}
   <article class="course-card student-course-card">
-    <div class="course-cover cat-{{ row.course.category|lower|replace(' & ', '-')|replace('&', '-')|replace('/', '-')|replace('+', 'p')|replace(' ', '-') }}">
-      {% set logo_map = {
-        'python': 'python',
-        'javascript': 'javascript',
-        'typescript': 'typescript',
-        'react': 'react',
-        'html-css': 'html5',
-        'web-development': 'flask',
-        'data-science': 'pandas',
-        'databases': 'postgresql',
-        'computer-science': 'thealgorithms',
-        'ai-ml': 'pytorch',
-        'devops': 'docker',
-        'testing': 'pytest',
-        'cybersecurity': 'owasp',
-        'java': 'openjdk',
-        'cpp': 'cplusplus',
-        'backend': 'fastapi'
-      } %}
-      {% set cat_key = row.course.category|lower|replace(' & ', '-')|replace('&', '-')|replace('/', '-')|replace('+', 'p')|replace(' ', '-') %}
-      {% set logo_slug = logo_map.get(cat_key, '') %}
+    <div class="course-cover cat-{{ cat_key }}">
       <div class="cover-logo-wrap">
         {% if logo_slug %}
         <img class="cover-tech-logo"
              src="https://cdn.simpleicons.org/{{ logo_slug }}/white"
              alt="{{ row.course.category }}"
              onerror="this.style.display='none'" />
+        {% else %}
+        <span class="cover-emoji-icon" aria-hidden="true">{{ icon_emoji }}</span>
         {% endif %}
       </div>
       <span class="cover-cat-name">{{ row.course.category }}</span>
     </div>
     <div class="course-body">
       <div class="card-meta">
+        <span class="tag {% if row.course.is_technical %}track-badge-tech{% else %}track-badge-nontech{% endif %}">
+          {% if row.course.is_technical %}💻 Technical{% else %}📘 Non-Technical{% endif %}
+        </span>
         <span class="tag {% if row.course.is_free %}tag-free{% else %}tag-paid{% endif %}">
           {% if row.course.is_free %}Free{% else %}Paid · {{ row.course.formatted_price }}{% endif %}
         </span>
@@ -85,14 +86,39 @@
       </div>
     </div>
   </article>
-  {% else %}
+{% endmacro %}
+
+{% if not rows %}
   <div class="empty">
     <h3>You have not enrolled in any courses yet.</h3>
-    <p>Explore our courses with full code examples in Python, Web Development, Data Science, and SQL.</p>
+    <p>Explore both Technical coding courses and Non-Technical professional courses.</p>
     <a class="button" href="{{ url_for('index') }}">Explore All Courses</a>
   </div>
-  {% endfor %}
-</div>
+{% else %}
+  {% if technical_rows %}
+  <div class="track-section-header">
+    <h3>💻 Technical Courses</h3>
+    <span class="track-count-pill track-count-tech">{{ technical_rows|length }} Enrolled</span>
+  </div>
+  <div class="course-grid">
+    {% for row in technical_rows %}
+      {{ render_student_card(row) }}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if non_technical_rows %}
+  <div class="track-section-header mt">
+    <h3>📘 Non-Technical Courses</h3>
+    <span class="track-count-pill track-count-nontech">{{ non_technical_rows|length }} Enrolled</span>
+  </div>
+  <div class="course-grid">
+    {% for row in non_technical_rows %}
+      {{ render_student_card(row) }}
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endif %}
 
 {% if payments %}
 <div class="section-heading mt">
@@ -101,25 +127,25 @@
 <div class="panel table-panel">
   <div class="table-responsive">
     <table class="data-table">
-    <thead>
-      <tr>
-        <th>Transaction ID</th>
-        <th>Course</th>
-        <th>Method</th>
-        <th>Amount</th>
-        <th>Date</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for p in payments %}
-      <tr>
-        <td><code>{{ p.transaction_id }}</code></td>
-        <td><a href="{{ url_for('course_detail', course_id=p.course_id) }}">{{ p.course.title }}</a></td>
-        <td>{{ p.payment_method }}</td>
-        <td><strong>${{ '%.2f'|format(p.amount) }}</strong></td>
-        <td class="muted">{{ p.paid_at.strftime('%Y-%m-%d') }}</td>
-      </tr>
-      {% endfor %}
+      <thead>
+        <tr>
+          <th>Transaction ID</th>
+          <th>Course</th>
+          <th>Method</th>
+          <th>Amount</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td><code>{{ p.transaction_id }}</code></td>
+          <td><a href="{{ url_for('course_detail', course_id=p.course_id) }}">{{ p.course.title }}</a></td>
+          <td>{{ p.payment_method }}</td>
+          <td><strong>${{ '%.2f'|format(p.amount) }}</strong></td>
+          <td class="muted">{{ p.paid_at.strftime('%Y-%m-%d') }}</td>
+        </tr>
+        {% endfor %}
       </tbody>
     </table>
   </div>

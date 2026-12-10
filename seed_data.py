@@ -4,6 +4,7 @@ Seeds rich, complete courses with runnable code, practical lessons, and quizzes 
 """
 
 from seed_courses_extra import get_extra_courses
+from seed_courses_nontech import get_non_technical_courses
 
 
 def get_seed_data():
@@ -1343,4 +1344,7 @@ print(f"Value 62 found at index: {idx}")
     ]
 
     courses.extend(get_extra_courses())
+    for c in courses:
+        c.setdefault("course_type", "technical")
+    courses.extend(get_non_technical_courses())
     return users, courses

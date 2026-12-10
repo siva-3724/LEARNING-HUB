@@ -616,6 +616,81 @@ nav a:hover {
 .course-cover.cat-java { background: linear-gradient(135deg, #b45309, #ef4444); }
 .course-cover.cat-cpp { background: linear-gradient(135deg, #1e3a8a, #3b82f6); }
 
+/* Non-Technical category cover gradients */
+.course-cover.cat-communication { background: linear-gradient(135deg, #0ea5e9, #6366f1); }
+.course-cover.cat-project-management { background: linear-gradient(135deg, #0d9488, #14b8a6); }
+.course-cover.cat-digital-marketing { background: linear-gradient(135deg, #db2777, #f97316); }
+.course-cover.cat-design-ux { background: linear-gradient(135deg, #9333ea, #ec4899); }
+.course-cover.cat-finance-business { background: linear-gradient(135deg, #15803d, #10b981); }
+.course-cover.cat-leadership { background: linear-gradient(135deg, #b45309, #f59e0b); }
+.course-cover.cat-productivity { background: linear-gradient(135deg, #2563eb, #06b6d4); }
+.course-cover.cat-product-management { background: linear-gradient(135deg, #4338ca, #8b5cf6); }
+
+.cover-emoji-icon {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.track-badge-tech {
+  background: #e0e7ff;
+  color: #3730a3;
+  border: 1px solid #c7d2fe;
+}
+
+.track-badge-nontech {
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1px solid #99f6e4;
+}
+
+.track-section {
+  margin-top: 8px;
+}
+
+.track-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 20px 0 16px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--line);
+}
+
+.track-section-header h3 {
+  margin: 0;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+.track-count-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.track-count-tech {
+  background: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+}
+
+.track-count-nontech {
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1px solid #99f6e4;
+}
+
+.stat-sub {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
 .course-body {
   padding: 22px;
   display: flex;

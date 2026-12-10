@@ -1,19 +1,19 @@
-{% extends "base.html" %} {% block title %}LearnHub | Explore Courses with Full
-Code Setup{% endblock %} {% block content %}
+{% extends "base.html" %}
+{% block title %}LearnHub | Technical & Non-Technical Courses{% endblock %}
+{% block content %}
 <section class="hero">
   <div>
-    <p class="eyebrow">PRACTICAL CODING & COMPUTER SCIENCE</p>
-    <h1>Build Real Projects.<br /><span>Master In-Demand Code.</span></h1>
+    <p class="eyebrow">TECHNICAL & PROFESSIONAL LEARNING</p>
+    <h1>Master Engineering.<br /><span>Lead & Grow Your Career.</span></h1>
     <p class="lead">
-      Learn with complete, runnable code examples, interactive lessons,
-      structured quizzes, and hands-on projects designed for modern software
-      developers.
+      Explore separated tracks for hands-on <strong>Technical</strong> coding
+      courses with runnable examples and <strong>Non-Technical</strong> courses
+      in leadership, communication, design, finance, and product strategy.
     </p>
     <div class="hero-actions">
-      <a class="button" href="#courses">Browse All Courses</a>
-      <a class="button secondary" href="{{ url_for('playground') }}"
-        >⚡ Open Code Playground</a
-      >
+      <a class="button" href="#technical-courses">💻 Technical Courses ({{ technical_courses|length }})</a>
+      <a class="button secondary" href="#non-technical-courses">📘 Non-Technical Courses ({{ non_technical_courses|length }})</a>
+      <a class="button secondary" href="{{ url_for('playground') }}">⚡ Code Playground</a>
     </div>
   </div>
   <div class="hero-art" aria-hidden="true">
@@ -21,14 +21,15 @@ Code Setup{% endblock %} {% block content %}
       <div class="code-header">
         <span class="dot red"></span><span class="dot yellow"></span
         ><span class="dot green"></span>
-        <span class="code-title">main.py</span>
+        <span class="code-title">learnhub_tracks.py</span>
       </div>
-      <pre><code><span class="token keyword">def</span> <span class="token function">learn_and_build</span>():
-    skills = [<span class="token string">"Python"</span>, <span class="token string">"Flask"</span>, <span class="token string">"SQL"</span>]
-    <span class="token keyword">for</span> skill <span class="token keyword">in</span> skills:
-        <span class="token keyword">yield</span> <span class="token string">f"Mastering {skill} ✓"</span>
+      <pre><code><span class="token keyword">tracks</span> = {
+    <span class="token string">"technical"</span>: [<span class="token string">"Python"</span>, <span class="token string">"Flask"</span>, <span class="token string">"AI/ML"</span>],
+    <span class="token string">"non_technical"</span>: [<span class="token string">"Leadership"</span>, <span class="token string">"UX"</span>, <span class="token string">"Finance"</span>]
+}
 
-<span class="token keyword">print</span>(<span class="token string">"Welcome to LearnHub!"</span>)</code></pre>
+<span class="token keyword">for</span> track, skills <span class="token keyword">in</span> tracks.items():
+    <span class="token keyword">print</span>(<span class="token string">f"{track}: {', '.join(skills)}"</span>)</code></pre>
     </div>
   </div>
 </section>
@@ -37,29 +38,20 @@ Code Setup{% endblock %} {% block content %}
   <div class="section-heading">
     <div>
       <p class="eyebrow">COMPLETE COURSE CATALOG</p>
-      <h2>Explore Courses</h2>
+      <h2>Explore Courses by Track</h2>
     </div>
     <form class="search" method="get" action="{{ url_for('index') }}">
       <input
         name="q"
         value="{{ q }}"
-        placeholder="Search topics, Python, SQL, Flask..."
+        placeholder="Search Python, Leadership, UX, Finance..."
       />
-      {% if selected_category %}<input
-        type="hidden"
-        name="category"
-        value="{{ selected_category }}"
-      />{% endif %} {% if selected_level %}<input
-        type="hidden"
-        name="level"
-        value="{{ selected_level }}"
-      />{% endif %} {% if selected_pricing %}<input
-        type="hidden"
-        name="pricing"
-        value="{{ selected_pricing }}"
-      />{% endif %}
+      {% if selected_type %}<input type="hidden" name="course_type" value="{{ selected_type }}" />{% endif %}
+      {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}" />{% endif %}
+      {% if selected_level %}<input type="hidden" name="level" value="{{ selected_level }}" />{% endif %}
+      {% if selected_pricing %}<input type="hidden" name="pricing" value="{{ selected_pricing }}" />{% endif %}
       <button class="button" type="submit">Search</button>
-      {% if q or selected_category or selected_level or selected_pricing %}
+      {% if q or selected_type or selected_category or selected_level or selected_pricing %}
       <a class="button secondary" href="{{ url_for('index') }}">Reset</a>
       {% endif %}
     </form>
@@ -68,16 +60,35 @@ Code Setup{% endblock %} {% block content %}
   <!-- Filter Pills -->
   <div class="filter-bar">
     <div class="pill-group">
+      <span class="filter-label">Track:</span>
+      <a
+        class="filter-pill {% if not selected_type %}active{% endif %}"
+        href="{{ url_for('index', q=q, level=selected_level, pricing=selected_pricing) }}"
+        >All Tracks</a
+      >
+      <a
+        class="filter-pill {% if selected_type == 'technical' %}active{% endif %}"
+        href="{{ url_for('index', q=q, course_type='technical', level=selected_level, pricing=selected_pricing) }}"
+        >💻 Technical</a
+      >
+      <a
+        class="filter-pill {% if selected_type == 'non_technical' %}active{% endif %}"
+        href="{{ url_for('index', q=q, course_type='non_technical', level=selected_level, pricing=selected_pricing) }}"
+        >📘 Non-Technical</a
+      >
+    </div>
+
+    <div class="pill-group">
       <span class="filter-label">Category:</span>
       <a
         class="filter-pill {% if not selected_category or selected_category == 'All' %}active{% endif %}"
-        href="{{ url_for('index', q=q, level=selected_level, pricing=selected_pricing) }}"
+        href="{{ url_for('index', q=q, course_type=selected_type, level=selected_level, pricing=selected_pricing) }}"
         >All</a
       >
       {% for cat in categories %}
       <a
         class="filter-pill {% if selected_category == cat %}active{% endif %}"
-        href="{{ url_for('index', q=q, category=cat, level=selected_level, pricing=selected_pricing) }}"
+        href="{{ url_for('index', q=q, course_type=selected_type, category=cat, level=selected_level, pricing=selected_pricing) }}"
         >{{ cat }}</a
       >
       {% endfor %}
@@ -88,7 +99,7 @@ Code Setup{% endblock %} {% block content %}
       {% for lvl in ['All', 'Beginner', 'Intermediate', 'Advanced'] %}
       <a
         class="filter-pill {% if (not selected_level and lvl == 'All') or selected_level == lvl %}active{% endif %}"
-        href="{{ url_for('index', q=q, category=selected_category, level='' if lvl == 'All' else lvl, pricing=selected_pricing) }}"
+        href="{{ url_for('index', q=q, course_type=selected_type, category=selected_category, level='' if lvl == 'All' else lvl, pricing=selected_pricing) }}"
         >{{ lvl }}</a
       >
       {% endfor %}
@@ -96,32 +107,40 @@ Code Setup{% endblock %} {% block content %}
 
     <div class="pill-group">
       <span class="filter-label">Price:</span>
-      {% for p_opt, p_label in [('', 'All'), ('free', 'Free'), ('paid', 'Paid')]
-      %}
+      {% for p_opt, p_label in [('', 'All'), ('free', 'Free'), ('paid', 'Paid')] %}
       <a
         class="filter-pill {% if selected_pricing == p_opt %}active{% endif %}"
-        href="{{ url_for('index', q=q, category=selected_category, level=selected_level, pricing=p_opt) }}"
+        href="{{ url_for('index', q=q, course_type=selected_type, category=selected_category, level=selected_level, pricing=p_opt) }}"
         >{{ p_label }}</a
       >
       {% endfor %}
     </div>
   </div>
 
-  <div class="course-grid">
-    {% for course in courses %}
+  {% macro render_course_card(course) %}
+    {% set logo_map = {
+      'python': 'python', 'javascript': 'javascript',
+      'typescript': 'typescript', 'react': 'react', 'html-css': 'html5',
+      'web-development': 'flask', 'data-science': 'pandas', 'databases': 'postgresql',
+      'computer-science': 'thealgorithms', 'ai-ml': 'pytorch',
+      'devops': 'docker', 'testing': 'pytest', 'cybersecurity': 'owasp',
+      'java': 'openjdk', 'cpp': 'cplusplus', 'backend': 'fastapi'
+    } %}
+    {% set nontech_icon_map = {
+      'communication': '💬',
+      'project-management': '📋',
+      'digital-marketing': '📣',
+      'design-ux': '🎨',
+      'finance-business': '💰',
+      'leadership': '🧭',
+      'productivity': '⏱️',
+      'product-management': '🚀'
+    } %}
+    {% set cat_key = course.category|lower|replace(' & ', '-')|replace('&', '-')|replace('/', '-')|replace('+', 'p')|replace(' ', '-') %}
+    {% set logo_slug = logo_map.get(cat_key, '') %}
+    {% set icon_emoji = nontech_icon_map.get(cat_key, '📘' if not course.is_technical else '💻') %}
     <article class="course-card">
-      <div
-        class="course-cover cat-{{ course.category|lower|replace(' & ', '-')|replace('&', '-')|replace('/', '-')|replace('+', 'p')|replace(' ', '-') }}"
-      >
-        {% set logo_map = { 'python': 'python', 'javascript': 'javascript',
-        'typescript': 'typescript', 'react': 'react', 'html-css': 'html5',
-        'web-development': 'flask', 'data-science': 'pandas', 'databases':
-        'postgresql', 'computer-science': 'thealgorithms', 'ai-ml': 'pytorch',
-        'devops': 'docker', 'testing': 'pytest', 'cybersecurity': 'owasp',
-        'java': 'openjdk', 'cpp': 'cplusplus', 'backend': 'fastapi' } %} {% set
-        cat_key = course.category|lower|replace(' & ', '-')|replace('&',
-        '-')|replace('/', '-')|replace('+', 'p')|replace(' ', '-') %} {% set
-        logo_slug = logo_map.get(cat_key, '') %}
+      <div class="course-cover cat-{{ cat_key }}">
         <div class="cover-logo-wrap">
           {% if logo_slug %}
           <img
@@ -130,47 +149,76 @@ Code Setup{% endblock %} {% block content %}
             alt="{{ course.category }}"
             onerror="this.style.display = 'none'"
           />
+          {% else %}
+          <span class="cover-emoji-icon" aria-hidden="true">{{ icon_emoji }}</span>
           {% endif %}
         </div>
         <span class="cover-cat-name">{{ course.category }}</span>
       </div>
       <div class="course-body">
         <div class="card-meta">
-          <span
-            class="tag {% if course.is_free %}tag-free{% else %}tag-paid{% endif %}"
-          >
-            {% if course.is_free %}Free{% else %}{{ course.formatted_price }}{%
-            endif %}
+          <span class="tag {% if course.is_technical %}track-badge-tech{% else %}track-badge-nontech{% endif %}">
+            {% if course.is_technical %}💻 Technical{% else %}📘 Non-Technical{% endif %}
+          </span>
+          <span class="tag {% if course.is_free %}tag-free{% else %}tag-paid{% endif %}">
+            {% if course.is_free %}Free{% else %}{{ course.formatted_price }}{% endif %}
           </span>
           <span class="tag tag-level">{{ course.level }}</span>
-          <span class="tag tag-lessons"
-            >{{ course.lessons|length }} Lessons</span
-          >
-          {% if course.quizzes %}<span class="tag tag-quiz"
-            >{{ course.quizzes|length }} Quizzes</span
-          >{% endif %}
+          <span class="tag tag-lessons">{{ course.lessons|length }} Lessons</span>
+          {% if course.quizzes %}<span class="tag tag-quiz">{{ course.quizzes|length }} Quizzes</span>{% endif %}
         </div>
         <h3>{{ course.title }}</h3>
         <p>{{ course.description|truncate(125) }}</p>
         <div class="card-bottom">
           <span class="instructor-tag">By {{ course.instructor.name }}</span>
-          <a
-            class="view-link"
-            href="{{ url_for('course_detail', course_id=course.id) }}"
-          >
-            {% if course.is_free %}Explore Free →{% else %}View ({{
-            course.formatted_price }}) →{% endif %}
+          <a class="view-link" href="{{ url_for('course_detail', course_id=course.id) }}">
+            {% if course.is_free %}Explore Free →{% else %}View ({{ course.formatted_price }}) →{% endif %}
           </a>
         </div>
       </div>
     </article>
-    {% else %}
-    <div class="empty">
-      <h3>No courses found matching your criteria.</h3>
-      <p>Try clearing your search query or category filters.</p>
-      <a class="button" href="{{ url_for('index') }}">View All Courses</a>
-    </div>
-    {% endfor %}
+  {% endmacro %}
+
+  {% if not courses %}
+  <div class="empty">
+    <h3>No courses found matching your criteria.</h3>
+    <p>Try clearing your search query or track filters.</p>
+    <a class="button" href="{{ url_for('index') }}">View All Courses</a>
   </div>
+  {% else %}
+    {% if (not selected_type or selected_type == 'technical') and technical_courses %}
+    <div class="track-section" id="technical-courses">
+      <div class="track-section-header">
+        <div>
+          <p class="eyebrow">CODING, SYSTEMS & ENGINEERING</p>
+          <h3>💻 Technical Courses</h3>
+        </div>
+        <span class="track-count-pill track-count-tech">{{ technical_courses|length }} Courses</span>
+      </div>
+      <div class="course-grid">
+        {% for course in technical_courses %}
+          {{ render_course_card(course) }}
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if (not selected_type or selected_type == 'non_technical') and non_technical_courses %}
+    <div class="track-section mt" id="non-technical-courses">
+      <div class="track-section-header">
+        <div>
+          <p class="eyebrow">BUSINESS, LEADERSHIP & DESIGN</p>
+          <h3>📘 Non-Technical Courses</h3>
+        </div>
+        <span class="track-count-pill track-count-nontech">{{ non_technical_courses|length }} Courses</span>
+      </div>
+      <div class="course-grid">
+        {% for course in non_technical_courses %}
+          {{ render_course_card(course) }}
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  {% endif %}
 </section>
 {% endblock %}

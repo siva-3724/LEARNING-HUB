@@ -43,6 +43,7 @@ def run_seed(reset: bool = False):
                     title=c_data["title"],
                     description=c_data["description"],
                     category=c_data["category"],
+                    course_type=c_data.get("course_type", "technical"),
                     level=c_data["level"],
                     price=c_data.get("price", 0.0),
                     instructor_id=instructor.id,
@@ -50,15 +51,16 @@ def run_seed(reset: bool = False):
                 )
                 db.session.add(course)
                 db.session.flush()
-                print(f"Added course: '{course.title}' ({course.formatted_price})")
+                print(f"Added course: '{course.title}' ({course.course_type_label}, {course.formatted_price})")
             else:
                 course = existing_course
                 course.description = c_data["description"]
                 course.category = c_data["category"]
+                course.course_type = c_data.get("course_type", "technical")
                 course.level = c_data["level"]
                 course.price = c_data.get("price", 0.0)
                 course.published = True
-                print(f"Updated course: '{course.title}' ({course.formatted_price})")
+                print(f"Updated course: '{course.title}' ({course.course_type_label}, {course.formatted_price})")
 
             # Add lessons
             for idx, l_data in enumerate(c_data["lessons"], start=1):

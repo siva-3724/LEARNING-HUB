@@ -12,6 +12,9 @@
 <div class="lesson-page">
   <div class="lesson-header">
     <div class="lesson-header-badges">
+      <span class="tag {% if course.is_technical %}track-badge-tech{% else %}track-badge-nontech{% endif %}">
+        {% if course.is_technical %}💻 Technical{% else %}📘 Non-Technical{% endif %}
+      </span>
       <span class="tag cat-tag">{{ course.category }}</span>
       <span class="tag level-tag">{{ course.level }}</span>
       {% if completed %}
@@ -49,6 +52,7 @@
 {{ lesson.content }}
   </article>
 
+  {% if course.is_technical %}
   <!-- Interactive Code Runner / Playground inside Lesson -->
   <div class="panel lesson-runner-widget">
     <div class="widget-header">
@@ -77,6 +81,7 @@ print(greet('Developer'))
       <pre id="code-output" class="console-screen">Click "▶ Run Code" above to execute.</pre>
     </div>
   </div>
+  {% endif %}
 
   <!-- Lesson Completion & Navigation -->
   <div class="lesson-footer-controls">

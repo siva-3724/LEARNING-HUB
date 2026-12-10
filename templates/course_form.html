@@ -33,6 +33,37 @@
       >{% if is_edit %}{{ course.description }}{% endif %}</textarea>
     </label>
 
+    <div class="pricing-section">
+      <span class="pricing-section-label">Course Track</span>
+      {% set active_type = course.course_type if is_edit else (default_type|default('technical')) %}
+      <div class="two-col">
+        <label class="pricing-option-card">
+          <input
+            type="radio"
+            name="course_type"
+            value="technical"
+            {% if active_type == 'technical' %}checked{% endif %}
+          />
+          <div>
+            <strong>💻 Technical Course</strong>
+            <small>Programming, software, data, DevOps & code labs</small>
+          </div>
+        </label>
+        <label class="pricing-option-card">
+          <input
+            type="radio"
+            name="course_type"
+            value="non_technical"
+            {% if active_type == 'non_technical' %}checked{% endif %}
+          />
+          <div>
+            <strong>📘 Non-Technical Course</strong>
+            <small>Communication, management, UX, marketing & finance</small>
+          </div>
+        </label>
+      </div>
+    </div>
+
     <div class="two-col">
       <label
         >Category
@@ -40,7 +71,7 @@
           name="category"
           required
           value="{% if is_edit %}{{ course.category }}{% else %}Python{% endif %}"
-          placeholder="e.g. Python, Web Development, Databases"
+          placeholder="e.g. Python, Communication, Leadership, Finance"
         />
       </label>
       <label

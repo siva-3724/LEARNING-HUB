@@ -55,6 +55,7 @@ class Course(db.Model):
     title = db.Column(db.String(180), nullable=False)
     description = db.Column(db.Text, nullable=False)
     category = db.Column(db.String(80), nullable=False, default="General")
+    course_type = db.Column(db.String(20), nullable=False, default="technical")
     level = db.Column(db.String(30), nullable=False, default="Beginner")
     price = db.Column(db.Float, nullable=False, default=0.0)
     instructor_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
@@ -68,6 +69,14 @@ class Course(db.Model):
     )
     quizzes = db.relationship("Quiz", backref="course", cascade="all, delete-orphan")
     payments = db.relationship("Payment", backref="course", cascade="all, delete-orphan")
+
+    @property
+    def is_technical(self):
+        return (self.course_type or "technical") == "technical"
+
+    @property
+    def course_type_label(self):
+        return "Technical" if self.is_technical else "Non-Technical"
 
     @property
     def is_free(self):
@@ -180,6 +189,12 @@ def has_paid_for_course(course_id, student_id):
     ).first()
 
 
+def parse_course_type(raw_value):
+    """Normalize course_type to 'technical' or 'non_technical'."""
+    val = (raw_value or "technical").strip().lower()
+    return val if val in ("technical", "non_technical") else "technical"
+
+
 def parse_course_pricing(form):
     """Parse and validate free/paid course pricing fields from a form submission."""
     pricing_type = form.get("pricing_type", "free").strip().lower()
@@ -215,9 +230,13 @@ def course_progress(course_id, student_id):
 @app.route("/")
 def index():
     q = request.args.get("q", "").strip()
+    selected_type = request.args.get("course_type", "").strip().lower()
     selected_category = request.args.get("category", "").strip()
     selected_level = request.args.get("level", "").strip()
     selected_pricing = request.args.get("pricing", "").strip().lower()
+
+    if selected_type not in ("technical", "non_technical"):
+        selected_type = ""
 
     query = Course.query.filter_by(published=True)
     if q:
@@ -226,6 +245,8 @@ def index():
                    Course.description.ilike(f"%{q}%"),
                    Course.category.ilike(f"%{q}%"))
         )
+    if selected_type:
+        query = query.filter(Course.course_type == selected_type)
     if selected_category and selected_category.lower() != "all":
         query = query.filter(Course.category.ilike(selected_category))
     if selected_level and selected_level.lower() != "all":
@@ -236,17 +257,23 @@ def index():
         query = query.filter(Course.price > 0)
 
     courses = query.order_by(Course.created_at.desc()).all()
+    technical_courses = [c for c in courses if c.is_technical]
+    non_technical_courses = [c for c in courses if not c.is_technical]
 
-    # Get distinct categories for filtering
-    all_categories = sorted(list(set(
-        c[0] for c in db.session.query(Course.category).filter_by(published=True).all()
-    )))
+    # Get distinct categories (scoped by selected track when filtered)
+    cat_query = db.session.query(Course.category).filter_by(published=True)
+    if selected_type:
+        cat_query = cat_query.filter(Course.course_type == selected_type)
+    all_categories = sorted({c[0] for c in cat_query.all()})
 
     return render_template(
         "index.html",
         courses=courses,
+        technical_courses=technical_courses,
+        non_technical_courses=non_technical_courses,
         q=q,
         categories=all_categories,
+        selected_type=selected_type,
         selected_category=selected_category,
         selected_level=selected_level,
         selected_pricing=selected_pricing
@@ -325,6 +352,8 @@ def dashboard():
         return render_template(
             "instructor_dashboard.html",
             courses=courses,
+            technical_courses=[c for c in courses if c.is_technical],
+            non_technical_courses=[c for c in courses if not c.is_technical],
             total_students=total_students,
             total_revenue=total_revenue
         )
@@ -335,10 +364,18 @@ def dashboard():
         "progress": course_progress(e.course_id, current_user.id),
         "payment": has_paid_for_course(e.course_id, current_user.id)
     } for e in enrollments]
+    technical_rows = [r for r in rows if r["course"].is_technical]
+    non_technical_rows = [r for r in rows if not r["course"].is_technical]
     payments = Payment.query.filter_by(
         student_id=current_user.id, status="completed"
     ).order_by(Payment.paid_at.desc()).all()
-    return render_template("student_dashboard.html", rows=rows, payments=payments)
+    return render_template(
+        "student_dashboard.html",
+        rows=rows,
+        technical_rows=technical_rows,
+        non_technical_rows=non_technical_rows,
+        payments=payments
+    )
 
 
 # -------------------- COURSE MANAGEMENT --------------------
@@ -346,10 +383,12 @@ def dashboard():
 @app.route("/courses/new", methods=["GET", "POST"])
 @role_required("instructor", "admin")
 def new_course():
+    default_type = parse_course_type(request.args.get("course_type"))
     if request.method == "POST":
         title = request.form.get("title", "").strip()
         description = request.form.get("description", "").strip()
         category = request.form.get("category", "General").strip()
+        course_type = parse_course_type(request.form.get("course_type"))
         level = request.form.get("level", "Beginner")
         price, price_error = parse_course_pricing(request.form)
 
@@ -360,14 +399,15 @@ def new_course():
         else:
             course = Course(
                 title=title, description=description, category=category,
-                level=level, price=price, instructor_id=current_user.id,
+                course_type=course_type, level=level, price=price,
+                instructor_id=current_user.id,
                 published=(current_user.role == "admin" or current_user.role == "instructor")
             )
             db.session.add(course)
             db.session.commit()
-            flash("Course created. Add lessons and code tutorials next.", "success")
+            flash("Course created. Add lessons and assessments next.", "success")
             return redirect(url_for("course_detail", course_id=course.id))
-    return render_template("course_form.html", is_edit=False)
+    return render_template("course_form.html", is_edit=False, default_type=default_type)
 
 
 @app.route("/courses/<int:course_id>")
@@ -426,6 +466,7 @@ def edit_course(course_id):
         title = request.form.get("title", "").strip()
         description = request.form.get("description", "").strip()
         category = request.form.get("category", "General").strip()
+        course_type = parse_course_type(request.form.get("course_type"))
         level = request.form.get("level", "Beginner")
         price, price_error = parse_course_pricing(request.form)
 
@@ -437,6 +478,7 @@ def edit_course(course_id):
             course.title = title
             course.description = description
             course.category = category
+            course.course_type = course_type
             course.level = level
             course.price = price
             if current_user.role == "admin":
@@ -869,14 +911,25 @@ def api_run_code():
 @app.route("/admin")
 @role_required("admin")
 def admin_dashboard():
+    selected_type = request.args.get("course_type", "").strip().lower()
+    if selected_type not in ("technical", "non_technical"):
+        selected_type = ""
+
     total_revenue = db.session.query(
         db.func.coalesce(db.func.sum(Payment.amount), 0.0)
     ).filter(Payment.status == "completed").scalar() or 0.0
     recent_payments = Payment.query.order_by(Payment.paid_at.desc()).limit(20).all()
+    all_courses = Course.query.order_by(Course.created_at.desc()).all()
+    technical_courses = [c for c in all_courses if c.is_technical]
+    non_technical_courses = [c for c in all_courses if not c.is_technical]
+
     return render_template(
         "admin_dashboard.html",
         users=User.query.order_by(User.created_at.desc()).all(),
-        courses=Course.query.order_by(Course.created_at.desc()).all(),
+        courses=all_courses,
+        technical_courses=technical_courses,
+        non_technical_courses=non_technical_courses,
+        selected_type=selected_type,
         enrollment_count=Enrollment.query.count(),
         total_revenue=total_revenue,
         recent_payments=recent_payments
@@ -894,13 +947,18 @@ def publish_course(course_id):
 
 
 def ensure_schema_migrations():
-    """Safely add new columns (e.g., course.price) to pre-existing databases."""
+    """Safely add new columns (e.g., course.price, course.course_type) to pre-existing databases."""
     inspector = inspect(db.engine)
     if "course" in inspector.get_table_names():
         columns = {col["name"] for col in inspector.get_columns("course")}
         if "price" not in columns:
             db.session.execute(
                 text("ALTER TABLE course ADD COLUMN price FLOAT NOT NULL DEFAULT 0.0")
+            )
+            db.session.commit()
+        if "course_type" not in columns:
+            db.session.execute(
+                text("ALTER TABLE course ADD COLUMN course_type VARCHAR(20) NOT NULL DEFAULT 'technical'")
             )
             db.session.commit()
 
@@ -917,9 +975,10 @@ with app.app_context():
         db.session.add(admin)
         db.session.commit()
 
-    # Automatically seed courses with complete code if empty or unpopulated
+    # Automatically seed courses (technical + non-technical) if unpopulated
     lesson_count = Lesson.query.count()
-    if lesson_count == 0:
+    nontech_count = Course.query.filter_by(course_type="non_technical").count()
+    if lesson_count == 0 or nontech_count == 0:
         try:
             from seed import run_seed
             run_seed(reset=False)

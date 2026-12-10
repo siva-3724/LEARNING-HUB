@@ -24,6 +24,9 @@ endblock %} {% block content %}
       onerror="this.style.display = 'none'"
     />
     {% endif %}
+    <span class="tag {% if course.is_technical %}track-badge-tech{% else %}track-badge-nontech{% endif %}">
+      {% if course.is_technical %}💻 Technical{% else %}📘 Non-Technical{% endif %}
+    </span>
     <span
       class="tag {% if course.is_free %}tag-free{% else %}tag-paid{% endif %}"
     >
@@ -170,9 +173,13 @@ endblock %} {% block content %}
 <div class="section-heading">
   <div>
     <h2>Curriculum & Lessons</h2>
-    <p class="muted">
-      Step-by-step programming lessons with explanations and code.
-    </p>
+      <p class="muted">
+        {% if course.is_technical %}
+        Step-by-step programming lessons with explanations and code.
+        {% else %}
+        Structured lessons with practical frameworks, checklists, and real-world case examples.
+        {% endif %}
+      </p>
   </div>
   {% if current_user.is_authenticated and (current_user.role == 'admin' or
   course.instructor_id == current_user.id) %}
@@ -203,7 +210,7 @@ endblock %} {% block content %}
           >
         </h4>
         <small class="muted"
-          >Lesson {{ loop.index }} · Includes code tutorial</small
+          >Lesson {{ loop.index }} · {% if course.is_technical %}Includes code tutorial{% else %}Practical framework & guide{% endif %}</small
         >
       </div>
     </div>
